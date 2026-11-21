@@ -8,8 +8,10 @@
     "Go Outside",
     "Infection tablet",
     "Study(2+ hrs)",
+    "Solve LMS/Leetcode",
     "Brush and face wash(Night)",
-    "Sleep at 11PM"
+    "Sleep at 11PM",
+    "hh"
   ],
   "records": {
     "2026-11": {
@@ -83,10 +85,11 @@
       "Brush(Mrng)": {
         "16": true,
         "15": false,
-        "20": false,
+        "20": true,
         "18": true,
         "17": true,
-        "19": true
+        "19": true,
+        "21": false
       },
       "Sleep at 11PM": {
         "16": false,
@@ -98,18 +101,21 @@
         "16": false,
         "17": true,
         "18": true,
-        "19": true
+        "19": true,
+        "20": true,
+        "21": true
       },
       "Anxiety Tablet": {
         "16": true,
-        "20": false,
+        "20": true,
         "18": true,
         "17": true,
-        "19": true
+        "19": true,
+        "21": true
       },
       "Bath(within 20min)": {
         "16": true,
-        "20": false,
+        "20": true,
         "18": false,
         "17": true,
         "19": true
@@ -127,23 +133,35 @@
         "16": false,
         "17": false,
         "11": false,
-        "19": false
+        "19": false,
+        "21": true
       },
       "Brush and face wash(Night)": {
         "17": true,
         "15": false,
         "16": true,
         "18": true,
-        "19": false
+        "19": true,
+        "20": true
       },
       "Go Outside": {
         "18": true,
-        "19": true
+        "19": true,
+        "20": true,
+        "21": true
       },
       "Check poty seat": {
         "18": true,
         "17": true,
-        "19": true
+        "19": true,
+        "20": false,
+        "21": false
+      },
+      "hh": {
+        "19": true,
+        "17": true,
+        "21": true,
+        "23": false
       }
     }
   },
@@ -152,7 +170,10 @@
     "2026-11": {
       "16": "Stressed 😤",
       "17": "Normal 😐",
-      "18": "Normal 😐"
+      "18": "Normal 😐",
+      "19": "Normal 😐",
+      "21": "Stressed 😤",
+      "20": "Normal 😐"
     }
   },
   "bad_habits": [
@@ -181,19 +202,24 @@
         "15": true,
         "17": true,
         "18": true,
-        "19": true
+        "19": true,
+        "20": true,
+        "21": true
       },
       "Goon": {
         "15": true,
         "16": true,
         "17": true,
         "18": true,
-        "19": true
+        "19": true,
+        "20": true,
+        "21": true
       },
       "PUBG": {
         "15": true,
         "12": false,
-        "17": false
+        "17": false,
+        "21": true
       },
       "Did'nt go to clg": {
         "16": true,
@@ -206,21 +232,36 @@
         "15": true,
         "17": true,
         "18": true,
-        "19": true
+        "19": true,
+        "20": true,
+        "21": true
       }
     }
   },
   "notes": {
-    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety\n4. add tasks which has gaps(like cloth wash every 3 days)|| make priority/weight based for some task and color code it based on priority\n5. complete all types of clg workhighligh(light tint)the task row when moving cursor near it bc its easier to find as there are many rows",
+    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg workhighligh",
     "fwef": ""
   },
   "habit_weights": {
-    "Go Outside": "norm",
+    "Go Outside": "imp",
     "Brush(Mrng)": "norm",
     "Anxiety Tablet": "norm",
-    "Breakfast": "norm",
-    "Study(2+ hrs)": "norm",
-    "Infection tablet": "imp"
+    "Breakfast": "imp",
+    "Study(2+ hrs)": "imp",
+    "Infection tablet": "norm",
+    "Solve LMS/Leetcode": "imp",
+    "Sleep at 11PM": "imp",
+    "hh": "norm"
   },
-  "bad_habit_weights": {}
+  "bad_habit_weights": {
+    "Goon": "norm"
+  },
+  "habit_schedule": {
+    "hh": {
+      "type": "periodic",
+      "every": 2,
+      "start": 1
+    }
+  },
+  "bad_habit_schedule": {}
 }

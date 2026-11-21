@@ -61,17 +61,21 @@ def load_data() -> dict:
         d.setdefault("notes", {})
         d.setdefault("habit_weights", {})
         d.setdefault("bad_habit_weights", {})
+        d.setdefault("habit_schedule", {})
+        d.setdefault("bad_habit_schedule", {})
         return d
     return {
-        "habits":           DEFAULT_HABITS[:],
-        "records":          {},
-        "goal":             "Being Productive",
-        "moods":            {},
-        "bad_habits":       DEFAULT_BAD_HABITS[:],
-        "bad_records":      {},
-        "notes":            {},
-        "habit_weights":    {},
-        "bad_habit_weights":{},
+        "habits":              DEFAULT_HABITS[:],
+        "records":             {},
+        "goal":                "Being Productive",
+        "moods":               {},
+        "bad_habits":          DEFAULT_BAD_HABITS[:],
+        "bad_records":         {},
+        "notes":               {},
+        "habit_weights":       {},
+        "bad_habit_weights":   {},
+        "habit_schedule":      {},
+        "bad_habit_schedule":  {},
     }
 
 def save_data(data: dict):
@@ -113,7 +117,8 @@ ROW_ALT    = "#1E1E32"
 ROW_HOVER  = "#252540"
 TODAY_TINT = "#1E1245"
 IMP_ROW    = "#2E1A1A"   # red-tinted equivalent of BG_CARD (#1A1A2E)
-IMP_HOVER  = "#381F1F"   # slightly lighter red for hover on imp rows
+IMP_HOVER  = "#4d2626"   # slightly lighter red for hover on imp rows
+NON_DO_FG  = "#F87171"   # light red tint for non-do days horizontal line
 
 FT  = ("Segoe UI", 22, "bold")
 FH  = ("Segoe UI", 11, "bold")
@@ -521,14 +526,15 @@ class HabitTrackerApp(tk.Tk):
         self._pill_labels = {}
         self._imp_row_bgs = {}   # habit → base row_bg (for hover restore)
         chk_accent = FAIL_CLR if is_bad else ACCENT
-        wt_store = "bad_habit_weights" if is_bad else "habit_weights"
+        wt_store  = "bad_habit_weights" if is_bad else "habit_weights"
+        sc_store  = "bad_habit_schedule" if is_bad else "habit_schedule"
 
         for i, habit in enumerate(habits):
-            is_imp = self.data[wt_store].get(habit, "norm") == "imp"
-            row_bg = IMP_ROW if is_imp else BG_CARD
+            is_imp  = self.data[wt_store].get(habit, "norm") == "imp"
+            row_bg  = IMP_ROW if is_imp else BG_CARD
             self._imp_row_bgs[habit] = row_bg
+            sched_days = self._sched_days(habit, is_bad, y, m, dim)
             total  = 0
-            star   = ""
             lbl = tk.Label(G, text=f"{i+1}. {habit}", font=FB,
                            bg=row_bg, fg=TEXT_WHITE,
                            anchor="w", padx=8)
@@ -540,30 +546,45 @@ class HabitTrackerApp(tk.Tk):
             lbl.config(cursor="hand2")
 
             for d in range(1, dim+1):
-                checked = records.get(habit, {}).get(str(d), False)
+                is_sched = d in sched_days
+                checked  = records.get(habit, {}).get(str(d), False) if is_sched else False
                 if checked: total += 1
                 var = tk.BooleanVar(value=checked)
                 self.check_vars[(habit, d)] = var
-                if checked:    cell_bg = chk_accent
-                elif d==today_d: cell_bg = TODAY_TINT
-                else:          cell_bg = row_bg
-                cell = tk.Label(G,
-                    text="✓" if checked else "·",
-                    font=("Segoe UI", 10, "bold") if checked else ("Segoe UI", 12),
-                    bg=cell_bg,
-                    fg=("white" if checked else (ACCENT2 if d==today_d else GRID_LINE)),
-                    anchor="center", cursor="hand2" if is_day_editable(d) else "arrow")
+                if not is_sched:
+                    cell_bg = row_bg
+                    cell_txt, cell_font, cell_fg = "—", ("Segoe UI", 12), NON_DO_FG
+                    cell_cursor = "arrow"
+                elif checked:
+                    cell_bg, cell_txt = chk_accent, "✓"
+                    cell_font, cell_fg, cell_cursor = ("Segoe UI", 10, "bold"), "white", "hand2"
+                elif d == today_d:
+                    cell_bg, cell_txt = TODAY_TINT, "·"
+                    cell_font, cell_fg, cell_cursor = ("Segoe UI", 12), ACCENT2, "hand2"
+                else:
+                    cell_bg, cell_txt = row_bg, "·"
+                    cell_font, cell_fg, cell_cursor = ("Segoe UI", 12), GRID_LINE, "hand2" if is_day_editable(d) else "arrow"
+                cell = tk.Label(G, text=cell_txt, font=cell_font, bg=cell_bg,
+                                fg=cell_fg, anchor="center", cursor=cell_cursor)
                 cell.grid(row=crow, column=d, sticky="ew", padx=1, pady=2)
-                cell.bind("<Button-1>",
-                          lambda e, h=habit, day=d, v=var, c=cell, rb=row_bg:
-                          self._toggle_cell(h, day, v, c, rb, dim, chk_accent))
+                if is_sched:
+                    cell.bind("<Button-1>",
+                              lambda e, h=habit, day=d, v=var, c=cell, rb=row_bg:
+                              self._toggle_cell(h, day, v, c, rb, dim, chk_accent))
+                # All cells trigger row highlight (dead cells stay dark via SKIP set)
                 cell.bind("<Enter>", lambda e, r=crow, hb=hover_bg: self._row_hover(G, r, dim, hb))
                 cell.bind("<Leave>", lambda e, r=crow, c=row_bg: self._row_hover(G, r, dim, c))
 
-            pct = int(total/dim*100)
+            sched_total_w = sum(
+                (2 if is_imp else 1) for d in sched_days
+            )  # per-habit pill is raw count
+            pct = int(total / len(sched_days) * 100) if sched_days else 0
             pill_bg = chk_accent if pct>=70 else (WARN_CLR if pct>=40 else FAIL_CLR)
             if is_bad: pill_bg = FAIL_CLR if total>0 else BG_CARD
-            pill = tk.Label(G, text=str(total), font=("Segoe UI", 10, "bold"),
+            sc = self.data[sc_store].get(habit, {})
+            sc_type = sc.get("type", "daily")
+            pill_suffix = " P" if sc_type == "periodic" else (" W" if sc_type == "weekly" else "")
+            pill = tk.Label(G, text=f"{total}{pill_suffix}", font=("Segoe UI", 10, "bold"),
                             bg=pill_bg, fg="white", anchor="center")
             pill.grid(row=crow, column=dim+1, sticky="ew", padx=(4,2), pady=2)
             pill.bind("<Enter>", lambda e, r=crow, hb=hover_bg: self._row_hover(G, r, dim, hb))
@@ -573,20 +594,23 @@ class HabitTrackerApp(tk.Tk):
 
         # ── Per-day summary rows (tasks left + % done) ────────────────────────
         n_habits = len(habits)
-        self._left_labels = {}   # day → Label (tasks left / done count)
-        self._pct_labels  = {}   # day → Label (% done / % slipped)
+        self._left_labels = {}
+        self._pct_labels  = {}
 
         def _w(h): return 2 if self.data[wt_store].get(h,"norm")=="imp" else 1
-        total_w = sum(_w(h) for h in habits)  # total possible weighted points
+        def _sched_w_for_day(h, d):
+            return _w(h) if d in self._sched_days(habit=h, is_bad=is_bad, year=y, month=m, dim=dim) else 0
+        def _total_w_day(d):
+            return sum(_sched_w_for_day(h, d) for h in habits)
 
-        # Row: "Left" — how many habits still unchecked each day
         left_label = "Bad acts" if is_bad else "Tasks left"
         tk.Label(G, text=left_label, font=FS, bg=BG_HEADER,
                  fg=TEXT_MUTED, anchor="w", padx=8).grid(
             row=crow, column=0, sticky="ew", ipady=4)
         for d in range(1, dim+1):
-            done_d = sum(1 for h in habits if records.get(h,{}).get(str(d), False))
-            left_d = n_habits - done_d
+            sched_h = [h for h in habits if d in self._sched_days(h, is_bad, y, m, dim)]
+            done_d  = sum(1 for h in sched_h if records.get(h,{}).get(str(d), False))
+            left_d  = len(sched_h) - done_d
             if is_bad:
                 val_txt = str(done_d)
                 val_fg  = FAIL_CLR if done_d > 0 else TEXT_MUTED
@@ -600,14 +624,15 @@ class HabitTrackerApp(tk.Tk):
         tk.Label(G, text="", bg=BG_HEADER).grid(row=crow, column=dim+1, sticky="ew")
         crow += 1
 
-        # Row: "% done" — weighted by importance
         pct_label = "% slipped" if is_bad else "% done"
         tk.Label(G, text=pct_label, font=FS, bg=BG_HEADER,
                  fg=TEXT_MUTED, anchor="w", padx=8).grid(
             row=crow, column=0, sticky="ew", ipady=4)
         for d in range(1, dim+1):
-            done_w = sum(_w(h) for h in habits if records.get(h,{}).get(str(d), False))
-            pct_d  = int(done_w / total_w * 100) if total_w else 0
+            sched_h = [h for h in habits if d in self._sched_days(h, is_bad, y, m, dim)]
+            tw_d = sum(_w(h) for h in sched_h)
+            dw_d = sum(_w(h) for h in sched_h if records.get(h,{}).get(str(d), False))
+            pct_d = int(dw_d / tw_d * 100) if tw_d else 0
             if is_bad:
                 val_fg = FAIL_CLR if pct_d >= 50 else (WARN_CLR if pct_d > 0 else "#4ADE80")
             else:
@@ -621,12 +646,12 @@ class HabitTrackerApp(tk.Tk):
 
         # ── Progress chart ─────────────────────────────────────────────────────
         crow = divider(crow, GRID_LINE, 1)
-        # n_habits already defined in summary rows above
-        day_pct = [
-            int(sum(_w(h) for h in habits if records.get(h,{}).get(str(d),False)) / total_w * 100)
-            if total_w else 0
-            for d in range(1, dim+1)
-        ]
+        day_pct = []
+        for d in range(1, dim+1):
+            sched_h = [h for h in habits if d in self._sched_days(h, is_bad, y, m, dim)]
+            tw_d = sum(_w(h) for h in sched_h)
+            dw_d = sum(_w(h) for h in sched_h if records.get(h,{}).get(str(d), False))
+            day_pct.append(int(dw_d / tw_d * 100) if tw_d else 0)
         area_frame = tk.Frame(G, bg=BG_CARD)
         area_frame.grid(row=crow, column=0, columnspan=dim+2, sticky="ew", padx=0, pady=(0,6))
         crow += 1
@@ -934,6 +959,10 @@ class HabitTrackerApp(tk.Tk):
             label="◻  Normal  (1× weight)",
             command=lambda: self._set_imp(habit, "norm", is_bad),
             foreground=TEXT_WHITE if cur == "norm" else TEXT_MUTED)
+        menu.add_separator()
+        menu.add_command(
+            label="🗓  Set Schedule…",
+            command=lambda: self._show_schedule_dialog(habit, is_bad))
         menu.tk_popup(event.x_root, event.y_root)
 
     def _set_imp(self, habit, value, is_bad):
@@ -942,6 +971,136 @@ class HabitTrackerApp(tk.Tk):
         self.data[wt_store][habit] = value
         save_data(self.data)
         self.refresh_grid()
+
+    # ─── Schedule helpers ────────────────────────────────────────────────────
+    def _sched_days(self, habit, is_bad, year, month, dim):
+        """Return set of day-numbers (1..dim) on which this habit is scheduled."""
+        sc_store = "bad_habit_schedule" if is_bad else "habit_schedule"
+        sc = self.data[sc_store].get(habit, {})
+        stype = sc.get("type", "daily")
+        if stype == "daily":
+            return set(range(1, dim + 1))
+        elif stype == "weekly":
+            days_of_week = set(sc.get("days", list(range(7))))  # 0=Mon..6=Sun
+            result = set()
+            for d in range(1, dim + 1):
+                if datetime.date(year, month, d).weekday() in days_of_week:
+                    result.add(d)
+            return result
+        elif stype == "periodic":
+            every = max(1, int(sc.get("every", 1)))
+            start = int(sc.get("start", 1))
+            result = set()
+            for d in range(1, dim + 1):
+                if (d - start) % every == 0 and d >= start:
+                    result.add(d)
+            return result
+        return set(range(1, dim + 1))
+
+    def _show_schedule_dialog(self, habit, is_bad):
+        """Open a dialog to set periodic or weekly schedule for a habit."""
+        sc_store = "bad_habit_schedule" if is_bad else "habit_schedule"
+        cur = self.data[sc_store].get(habit, {"type": "daily"})
+
+        dlg = tk.Toplevel(self)
+        dlg.title("Set Schedule")
+        dlg.configure(bg=BG_CARD)
+        dlg.resizable(False, False)
+        dlg.grab_set()
+        self.update_idletasks()
+        px, py = self.winfo_rootx(), self.winfo_rooty()
+        pw, ph = self.winfo_width(), self.winfo_height()
+        dlg.geometry(f"400x500+{px + pw//2 - 200}+{py + ph//2 - 250}")
+
+        # ── Button row pinned to BOTTOM first so it's always visible ────────
+        def _save():
+            st = stype_var.get()
+            sc_new = {"type": st}
+            if st == "periodic":
+                try: sc_new["every"] = max(1, int(every_var.get()))
+                except ValueError: sc_new["every"] = 2
+                try: sc_new["start"] = max(1, int(start_var.get()))
+                except ValueError: sc_new["start"] = 1
+            elif st == "weekly":
+                selected = [i for i, v in enumerate(day_vars) if v.get()]
+                sc_new["days"] = selected if selected else list(range(7))
+            if st == "daily":
+                self.data[sc_store].pop(habit, None)
+            else:
+                self.data[sc_store][habit] = sc_new
+            save_data(self.data)
+            dlg.destroy()
+            self.refresh_grid()
+
+        btn_row = tk.Frame(dlg, bg=BG_CARD)
+        btn_row.pack(side="bottom", fill="x", padx=16, pady=12)
+        tk.Button(btn_row, text="Cancel", font=FB, bg=BG_HEADER, fg=TEXT_MUTED,
+                  relief="flat", padx=18, pady=7, cursor="hand2",
+                  command=dlg.destroy).pack(side="right", padx=(6,0))
+        tk.Button(btn_row, text="Save", font=FB, bg=ACCENT, fg="white",
+                  relief="flat", padx=18, pady=7, cursor="hand2",
+                  command=_save).pack(side="right")
+
+        tk.Frame(dlg, bg=GRID_LINE, height=1).pack(side="bottom", fill="x", padx=16, pady=(0,4))
+
+        # ── Scrollable content area ──────────────────────────────────────────
+        body = tk.Frame(dlg, bg=BG_CARD)
+        body.pack(side="top", fill="both", expand=True)
+
+        tk.Label(body, text="Schedule for:", font=FXS, bg=BG_CARD, fg=TEXT_MUTED
+                 ).pack(anchor="w", padx=16, pady=(14, 0))
+        tk.Label(body, text=habit, font=FB, bg=BG_CARD, fg=TEXT_WHITE
+                 ).pack(anchor="w", padx=16, pady=(2, 10))
+
+        tk.Frame(body, bg=GRID_LINE, height=1).pack(fill="x", padx=16, pady=(0,8))
+
+        # Radio: Daily / Periodic / Weekly
+        stype_var = tk.StringVar(value=cur.get("type", "daily"))
+        radio_frame = tk.Frame(body, bg=BG_CARD)
+        radio_frame.pack(fill="x", padx=16, pady=(0, 6))
+        for label, val in [("Daily (default)", "daily"), ("Periodic (every N days)", "periodic"), ("Weekly (pick days)", "weekly")]:
+            tk.Radiobutton(radio_frame, text=label, variable=stype_var, value=val,
+                           bg=BG_CARD, fg=TEXT_WHITE, selectcolor=BG_DARK,
+                           activebackground=BG_CARD, activeforeground=TEXT_WHITE,
+                           font=FB).pack(anchor="w", pady=2)
+
+        tk.Frame(body, bg=GRID_LINE, height=1).pack(fill="x", padx=16, pady=8)
+
+        # ── Periodic sub-panel ──────────────────────────────────────────────
+        per_frame = tk.Frame(body, bg=BG_CARD)
+        per_frame.pack(fill="x", padx=16, pady=(0,4))
+        tk.Label(per_frame, text="Every how many days:", font=FS, bg=BG_CARD, fg=TEXT_MUTED
+                 ).grid(row=0, column=0, sticky="w")
+        every_var = tk.StringVar(value=str(cur.get("every", 2)))
+        tk.Spinbox(per_frame, from_=1, to=30, textvariable=every_var, width=5,
+                   bg=BG_DARK, fg=TEXT_WHITE, buttonbackground=BG_HEADER,
+                   relief="flat", font=FB).grid(row=0, column=1, padx=10)
+        tk.Label(per_frame, text="Starting on day of month:", font=FS, bg=BG_CARD, fg=TEXT_MUTED
+                 ).grid(row=1, column=0, sticky="w", pady=(6,0))
+        start_var = tk.StringVar(value=str(cur.get("start", 1)))
+        tk.Spinbox(per_frame, from_=1, to=31, textvariable=start_var, width=5,
+                   bg=BG_DARK, fg=TEXT_WHITE, buttonbackground=BG_HEADER,
+                   relief="flat", font=FB).grid(row=1, column=1, padx=10, pady=(6,0))
+
+        tk.Frame(body, bg=GRID_LINE, height=1).pack(fill="x", padx=16, pady=8)
+
+        # ── Weekly sub-panel ────────────────────────────────────────────────
+        week_frame = tk.Frame(body, bg=BG_CARD)
+        week_frame.pack(fill="x", padx=16)
+        tk.Label(week_frame, text="Do on these days:", font=FS, bg=BG_CARD, fg=TEXT_MUTED
+                 ).pack(anchor="w")
+        DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        saved_days = set(cur.get("days", list(range(7))))
+        day_vars = []
+        day_row = tk.Frame(week_frame, bg=BG_CARD)
+        day_row.pack(anchor="w", pady=(4,0))
+        for i, name in enumerate(DAY_NAMES):
+            v = tk.BooleanVar(value=i in saved_days)
+            day_vars.append(v)
+            tk.Checkbutton(day_row, text=name, variable=v,
+                           bg=BG_CARD, fg=TEXT_WHITE, selectcolor=BG_DARK,
+                           activebackground=BG_CARD, activeforeground=TEXT_WHITE,
+                           font=FXS).pack(side="left", padx=2)
 
     def _toggle_cell(self, habit, day, var, cell_label, row_bg, dim, chk_accent):
         y, m = self.cur_year, self.cur_month
@@ -977,8 +1136,9 @@ class HabitTrackerApp(tk.Tk):
         )
 
         records = self.data[store].get(mk, {})
-        total   = sum(1 for d in range(1,dim+1) if records.get(habit,{}).get(str(d),False))
-        pct     = int(total/dim*100) if dim else 0
+        sched_d = self._sched_days(habit, is_bad, y, m, dim)
+        total   = sum(1 for d in sched_d if records.get(habit,{}).get(str(d),False))
+        pct     = int(total / len(sched_d) * 100) if sched_d else 0
         if is_bad:
             pill_bg = FAIL_CLR if total > 0 else BG_CARD
         else:
@@ -991,11 +1151,13 @@ class HabitTrackerApp(tk.Tk):
         n_habits = len(habits)
         wt_store = "bad_habit_weights" if is_bad else "habit_weights"
         def _w(h): return 2 if self.data[wt_store].get(h,"norm")=="imp" else 1
-        total_w = sum(_w(h) for h in habits)
-        done_d = sum(1 for h in habits if records.get(h,{}).get(str(day), False))
-        left_d = n_habits - done_d
-        done_w = sum(_w(h) for h in habits if records.get(h,{}).get(str(day), False))
-        pct_d  = int(done_w / total_w * 100) if total_w else 0
+        # Only habits scheduled for this day count
+        sched_h = [h for h in habits if day in self._sched_days(h, is_bad, y, m, dim)]
+        done_d  = sum(1 for h in sched_h if records.get(h,{}).get(str(day), False))
+        left_d  = len(sched_h) - done_d
+        tw_d    = sum(_w(h) for h in sched_h)
+        dw_d    = sum(_w(h) for h in sched_h if records.get(h,{}).get(str(day), False))
+        pct_d   = int(dw_d / tw_d * 100) if tw_d else 0
 
         if hasattr(self, "_left_labels") and day in self._left_labels:
             lbl = self._left_labels[day]
