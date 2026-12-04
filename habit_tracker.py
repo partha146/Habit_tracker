@@ -9,7 +9,7 @@ Habit Tracker Desktop App  –  v3
 
 import tkinter as tk
 from tkinter import messagebox, simpledialog
-import json, os, calendar, datetime, sys
+import json, os, calendar, datetime, sys, random, re, colorsys
 
 # ── Windows: declare DPI awareness BEFORE any window is created ───────────────
 if sys.platform == "win32":
@@ -49,7 +49,32 @@ def _smooth_curve(xs, ys, n=400, ymin=None, ymax=None):
     return x_fine, y_fine
 
 # ─── Persistence ──────────────────────────────────────────────────────────────
-DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "habit_data.json")
+DATA_FILE   = os.path.join(os.path.dirname(os.path.abspath(__file__)), "habit_data.json")
+QUOTES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Hard Quotes.txt")
+
+def load_quotes() -> list:
+    """Load non-empty quotes from Hard Quotes.txt, stripping optional 'N. ' prefixes."""
+    if not os.path.exists(QUOTES_FILE):
+        return []
+    quotes = []
+    with open(QUOTES_FILE, "r", encoding="utf-8") as f:
+        for line in f:
+            cleaned = re.sub(r"^\s*\d+\.\s*", "", line).strip()
+            if cleaned:
+                quotes.append(cleaned)
+    return quotes
+
+def _random_visible_color() -> str:
+    """Return a random vibrant hex color guaranteed visible on a dark background."""
+    for _ in range(30):
+        h = random.random()
+        s = random.uniform(0.45, 0.88)
+        v = random.uniform(0.88, 1.0)
+        r, g, b = (int(c * 255) for c in colorsys.hsv_to_rgb(h, s, v))
+        # Ensure high perceived luminance against #0A0A14
+        if 0.299 * r + 0.587 * g + 0.114 * b >= 150:
+            return f"#{r:02X}{g:02X}{b:02X}"
+    return "#F1F5F9"
 
 def load_data() -> dict:
     if os.path.exists(DATA_FILE):
@@ -110,6 +135,7 @@ ACCENT     = "#7C3AED"
 ACCENT2    = "#A78BFA"
 FAIL_CLR   = "#EF4444"
 WARN_CLR   = "#F59E0B"
+GOOD_PILL  = "#16A34A"   # green badge for good total pill performance
 TEXT_WHITE = "#F1F5F9"
 TEXT_MUTED = "#94A3B8"
 GRID_LINE  = "#2D2D44"
@@ -144,11 +170,140 @@ class HabitTrackerApp(tk.Tk):
 
         self._drag_win_x = 0
         self._drag_win_y = 0
+        self._quote_splash = None
+        self._main_ui_inited = False
 
-        self._build_chrome()
-        self.after(50,  self.refresh_grid)
-        self.after(100, self._fix_taskbar)
+        quotes = load_quotes()
+        if quotes:
+            # Keep root invisible while quote splash fades in smoothly from desktop
+            try:
+                self.attributes("-alpha", 0.0)
+            except tk.TclError:
+                pass
+            self._show_quote_splash(quotes)
+        else:
+            self._init_main_ui()
         self._schedule_midnight_refresh()
+
+    def _init_main_ui(self):
+        if self._main_ui_inited:
+            return
+        self._main_ui_inited = True
+        self._build_chrome()
+        self.after(30, self.refresh_grid)
+        self.after(80, self._fix_taskbar)
+
+    def _reveal_main_behind_splash(self):
+        """Make root opaque and build main UI silently underneath the opaque splash."""
+        self._init_main_ui()
+        try:
+            self.attributes("-alpha", 1.0)
+        except tk.TclError:
+            pass
+        if self._quote_splash and self._quote_splash.winfo_exists():
+            self._quote_splash.lift()
+            self._quote_splash.focus_force()
+
+    def _show_quote_splash(self, quotes) -> bool:
+        """Show a full-screen random-color quote overlay with smooth fade-in and double-click fade-out."""
+        quote = random.choice(quotes)
+        fg_color = _random_visible_color()
+        splash_bg = "#0A0A14"
+
+        sw = self.winfo_screenwidth()
+        sh = self.winfo_screenheight()
+
+        splash = tk.Toplevel(self)
+        splash.overrideredirect(True)
+        splash.configure(bg=splash_bg)
+        splash.geometry(f"{sw}x{sh}+0+0")
+        splash.transient(self)
+        try:
+            splash.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+
+        center = tk.Frame(splash, bg=splash_bg)
+        center.place(relx=0.5, rely=0.48, anchor="center")
+
+        q_lbl = tk.Label(
+            center,
+            text=f'"{quote}"',
+            font=("Segoe UI", 26, "bold"),
+            fg=fg_color,
+            bg=splash_bg,
+            wraplength=max(500, int(sw * 0.68)),
+            justify="center",
+        )
+        q_lbl.pack(padx=40, pady=20)
+
+        hint_lbl = tk.Label(
+            splash,
+            text="double-click anywhere to continue",
+            font=("Segoe UI", 10),
+            fg="#475569",
+            bg=splash_bg,
+        )
+        hint_lbl.place(relx=0.5, rely=0.92, anchor="center")
+
+        splash._fading_out = False
+        dismiss = lambda e=None: self._fade_quote_splash(splash)
+        for w in (splash, center, q_lbl, hint_lbl):
+            w.bind("<Double-Button-1>", dismiss)
+
+        splash.update_idletasks()
+        splash.lift()
+        splash.focus_force()
+        self._quote_splash = splash
+        self._fade_in_quote_splash(splash, step=1, total_steps=20)
+        return True
+
+    def _fade_in_quote_splash(self, splash, step=1, total_steps=20):
+        """Smooth ~320ms fade-in of the quote splash screen."""
+        if not splash.winfo_exists() or getattr(splash, "_fading_out", False):
+            return
+        t = step / float(total_steps)
+        # Ease-out curve so it opens promptly and settles smoothly
+        alpha = min(1.0, 1.0 - (1.0 - t) ** 1.6)
+        try:
+            splash.attributes("-alpha", alpha)
+        except tk.TclError:
+            self._reveal_main_behind_splash()
+            return
+        if step >= total_steps:
+            self._reveal_main_behind_splash()
+            return
+        self.after(16, lambda: self._fade_in_quote_splash(splash, step + 1, total_steps))
+
+    def _fade_quote_splash(self, splash, step=None, total_steps=25):
+        """Smooth ~400ms fade-out of the quote splash screen."""
+        if not splash.winfo_exists():
+            return
+        if step is None:
+            if getattr(splash, "_fading_out", False):
+                return
+            splash._fading_out = True
+            self._reveal_main_behind_splash()
+            try:
+                cur_alpha = float(splash.attributes("-alpha"))
+            except tk.TclError:
+                cur_alpha = 1.0
+            step = max(1, round((cur_alpha ** (1.0 / 1.25)) * total_steps))
+
+        if step <= 0:
+            self._quote_splash = None
+            splash.destroy()
+            self.focus_force()
+            return
+        t = step / float(total_steps)
+        alpha = t ** 1.25
+        try:
+            splash.attributes("-alpha", alpha)
+        except tk.TclError:
+            self._quote_splash = None
+            splash.destroy()
+            return
+        self.after(16, lambda: self._fade_quote_splash(splash, step - 1, total_steps))
 
     # ── Midnight refresh ───────────────────────────────────────────────────────
     def _schedule_midnight_refresh(self):
@@ -278,6 +433,9 @@ class HabitTrackerApp(tk.Tk):
             style = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
             ctypes.windll.user32.SetWindowLongW(hwnd, GWL_EXSTYLE, (style & ~WS_EX_TOOLWINDOW) | WS_EX_APPWINDOW)
             ctypes.windll.user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
+            if self._quote_splash and self._quote_splash.winfo_exists():
+                self._quote_splash.lift()
+                self._quote_splash.focus_force()
         except Exception: pass
 
     def _win_minimise(self):
@@ -389,7 +547,11 @@ class HabitTrackerApp(tk.Tk):
             save_data(self.data); self.refresh_grid()
         else:
             lb = self.habit_listbox
-            for i in range(lb.size()): lb.itemconfig(i, bg=BG_CARD, fg=TEXT_WHITE)
+            is_bad = (self.active_tab == "bad")
+            wt_store = "bad_habit_weights" if is_bad else "habit_weights"
+            for i, name in enumerate(h):
+                is_imp = self.data[wt_store].get(name, "norm") == "imp"
+                lb.itemconfig(i, bg=IMP_ROW if is_imp else BG_CARD, fg=TEXT_WHITE)
         self._drag_idx = self._drag_target = None
 
     def _move_ghost(self, event):
@@ -542,7 +704,7 @@ class HabitTrackerApp(tk.Tk):
             hover_bg = IMP_HOVER if is_imp else ROW_HOVER
             lbl.bind("<Enter>", lambda e, r=crow, hb=hover_bg: self._row_hover(G, r, dim, hb))
             lbl.bind("<Leave>", lambda e, r=crow, c=row_bg: self._row_hover(G, r, dim, c))
-            lbl.bind("<Button-3>", lambda e, h=habit, is_b=is_bad: self._toggle_imp(h, is_b))
+            lbl.bind("<Button-3>", lambda e, h=habit, is_b=is_bad: self._show_habit_menu(e, h, is_b))
             lbl.config(cursor="hand2")
 
             for d in range(1, dim+1):
@@ -575,17 +737,10 @@ class HabitTrackerApp(tk.Tk):
                 cell.bind("<Enter>", lambda e, r=crow, hb=hover_bg: self._row_hover(G, r, dim, hb))
                 cell.bind("<Leave>", lambda e, r=crow, c=row_bg: self._row_hover(G, r, dim, c))
 
-            sched_total_w = sum(
-                (2 if is_imp else 1) for d in sched_days
-            )  # per-habit pill is raw count
-            pct = int(total / len(sched_days) * 100) if sched_days else 0
-            pill_bg = chk_accent if pct>=70 else (WARN_CLR if pct>=40 else FAIL_CLR)
-            if is_bad: pill_bg = FAIL_CLR if total>0 else BG_CARD
-            sc = self.data[sc_store].get(habit, {})
-            sc_type = sc.get("type", "daily")
-            pill_suffix = " P" if sc_type == "periodic" else (" W" if sc_type == "weekly" else "")
-            pill = tk.Label(G, text=f"{total}{pill_suffix}", font=("Segoe UI", 10, "bold"),
+            pill_txt, pill_bg = self._pill_style(habit, total, len(sched_days), is_bad)
+            pill = tk.Label(G, text=pill_txt, font=("Segoe UI", 10, "bold"),
                             bg=pill_bg, fg="white", anchor="center")
+            pill._is_pill = True
             pill.grid(row=crow, column=dim+1, sticky="ew", padx=(4,2), pady=2)
             pill.bind("<Enter>", lambda e, r=crow, hb=hover_bg: self._row_hover(G, r, dim, hb))
             pill.bind("<Leave>", lambda e, r=crow, c=row_bg: self._row_hover(G, r, dim, c))
@@ -597,20 +752,13 @@ class HabitTrackerApp(tk.Tk):
         self._left_labels = {}
         self._pct_labels  = {}
 
-        def _w(h): return 2 if self.data[wt_store].get(h,"norm")=="imp" else 1
-        def _sched_w_for_day(h, d):
-            return _w(h) if d in self._sched_days(habit=h, is_bad=is_bad, year=y, month=m, dim=dim) else 0
-        def _total_w_day(d):
-            return sum(_sched_w_for_day(h, d) for h in habits)
+        day_metrics = [self._day_metrics(d, habits, records, is_bad, y, m, dim) for d in range(1, dim+1)]
 
         left_label = "Bad acts" if is_bad else "Tasks left"
         tk.Label(G, text=left_label, font=FS, bg=BG_HEADER,
                  fg=TEXT_MUTED, anchor="w", padx=8).grid(
             row=crow, column=0, sticky="ew", ipady=4)
-        for d in range(1, dim+1):
-            sched_h = [h for h in habits if d in self._sched_days(h, is_bad, y, m, dim)]
-            done_d  = sum(1 for h in sched_h if records.get(h,{}).get(str(d), False))
-            left_d  = len(sched_h) - done_d
+        for d, (_, done_d, left_d, _, _, _) in enumerate(day_metrics, start=1):
             if is_bad:
                 val_txt = str(done_d)
                 val_fg  = FAIL_CLR if done_d > 0 else TEXT_MUTED
@@ -628,11 +776,7 @@ class HabitTrackerApp(tk.Tk):
         tk.Label(G, text=pct_label, font=FS, bg=BG_HEADER,
                  fg=TEXT_MUTED, anchor="w", padx=8).grid(
             row=crow, column=0, sticky="ew", ipady=4)
-        for d in range(1, dim+1):
-            sched_h = [h for h in habits if d in self._sched_days(h, is_bad, y, m, dim)]
-            tw_d = sum(_w(h) for h in sched_h)
-            dw_d = sum(_w(h) for h in sched_h if records.get(h,{}).get(str(d), False))
-            pct_d = int(dw_d / tw_d * 100) if tw_d else 0
+        for d, (_, _, _, _, _, pct_d) in enumerate(day_metrics, start=1):
             if is_bad:
                 val_fg = FAIL_CLR if pct_d >= 50 else (WARN_CLR if pct_d > 0 else "#4ADE80")
             else:
@@ -646,12 +790,7 @@ class HabitTrackerApp(tk.Tk):
 
         # ── Progress chart ─────────────────────────────────────────────────────
         crow = divider(crow, GRID_LINE, 1)
-        day_pct = []
-        for d in range(1, dim+1):
-            sched_h = [h for h in habits if d in self._sched_days(h, is_bad, y, m, dim)]
-            tw_d = sum(_w(h) for h in sched_h)
-            dw_d = sum(_w(h) for h in sched_h if records.get(h,{}).get(str(d), False))
-            day_pct.append(int(dw_d / tw_d * 100) if tw_d else 0)
+        day_pct = [m_info[5] for m_info in day_metrics]
         area_frame = tk.Frame(G, bg=BG_CARD)
         area_frame.grid(row=crow, column=0, columnspan=dim+2, sticky="ew", padx=0, pady=(0,6))
         crow += 1
@@ -730,7 +869,8 @@ class HabitTrackerApp(tk.Tk):
 
     def _draw_area_chart(self, parent, day_pct, dim, line_color, title, subtitle, is_bad=False):
         """Filled area chart — green for good habits, red for bad habits."""
-        avg = int(sum(day_pct) / len(day_pct)) if day_pct else 0
+        elapsed = self._elapsed_days(self.cur_year, self.cur_month, dim)
+        avg = round(sum(day_pct[:elapsed]) / elapsed) if elapsed > 0 and day_pct else 0
         xs  = list(range(1, dim+1))
 
         hdr = tk.Frame(parent, bg=BG_CARD)
@@ -903,11 +1043,8 @@ class HabitTrackerApp(tk.Tk):
         c_color = getattr(self,"_chart_color",  "#4ADE80")
         records = (self.data["bad_records"] if is_bad else self.data["records"]).get(mk, {})
         moods   = self.data["moods"].get(mk, {})
-        n       = len(habits)
-        day_pct = [
-            int(sum(1 for h in habits if records.get(h,{}).get(str(d),False))/n*100) if n else 0
-            for d in range(1, dim+1)
-        ]
+        y_str, m_str = mk.split("-")
+        day_pct = self._calc_day_pcts(habits, records, is_bad, int(y_str), int(m_str), dim)
         c_title = "Bad Habit Frequency" if is_bad else "Daily progress"
         c_sub   = "Days you gave in to a bad habit." if is_bad else "Your completed habits as a percentage of your daily goal."
 
@@ -921,17 +1058,69 @@ class HabitTrackerApp(tk.Tk):
 
     # ─── Row hover ─────────────────────────────────────────────────────────────
     def _row_hover(self, G, grid_row, dim, color):
-        # Colours that belong to checked cells / today tint — don't overwrite them
-        _SKIP = {ACCENT, FAIL_CLR, WARN_CLR, TODAY_TINT}
+        # Colours that belong to checked cells / today tint / total pills — don't overwrite them
+        _SKIP = {ACCENT, FAIL_CLR, WARN_CLR, GOOD_PILL, TODAY_TINT}
         for col in range(dim+2):
             w = G.grid_slaves(row=grid_row, column=col)
             if w:
+                widget = w[0]
+                if getattr(widget, "_is_pill", False):
+                    continue
                 try:
-                    cur = w[0].cget("bg")
+                    cur = widget.cget("bg")
                     if cur not in _SKIP:
-                        w[0].config(bg=color)
+                        widget.config(bg=color)
                 except tk.TclError:
                     pass
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # Weight, schedule & percentage helpers
+    # ═══════════════════════════════════════════════════════════════════════════
+    def _habit_weight(self, habit, is_bad=False):
+        """Return weight for a habit: 2 for important, 1 for normal."""
+        wt_store = "bad_habit_weights" if is_bad else "habit_weights"
+        return 2 if self.data[wt_store].get(habit, "norm") == "imp" else 1
+
+    def _elapsed_days(self, year, month, dim):
+        """Days elapsed in the viewed month (up to today for current month)."""
+        if year == self.today.year and month == self.today.month:
+            return self.today.day
+        if (year, month) < (self.today.year, self.today.month):
+            return dim
+        return 0
+
+    def _day_metrics(self, day, habits, records, is_bad, year, month, dim):
+        """Return (sched_h, done_d, left_d, done_w, total_w, pct_d) for a day."""
+        sched_h = [h for h in habits if day in self._sched_days(h, is_bad, year, month, dim)]
+        done_d  = sum(1 for h in sched_h if records.get(h, {}).get(str(day), False))
+        left_d  = len(sched_h) - done_d
+        total_w = sum(self._habit_weight(h, is_bad) for h in sched_h)
+        done_w  = sum(self._habit_weight(h, is_bad) for h in sched_h
+                      if records.get(h, {}).get(str(day), False))
+        pct_d   = round(done_w / total_w * 100) if total_w else 0
+        return sched_h, done_d, left_d, done_w, total_w, pct_d
+
+    def _calc_day_pcts(self, habits, records, is_bad, year, month, dim):
+        """Return weighted, schedule-aware completion percentages for days 1..dim."""
+        return [self._day_metrics(d, habits, records, is_bad, year, month, dim)[5]
+                for d in range(1, dim + 1)]
+
+    def _pill_style(self, habit, total, sched_count, is_bad):
+        """Return (text, bg) for a habit's monthly total pill (based on full month)."""
+        if sched_count <= 0:
+            pill_bg = BG_CARD
+        else:
+            pct = round(total / sched_count * 100)
+            if is_bad:
+                # Bad habits: low count (<20%) green -> medium (20-49%) orange -> high (>=50%) red
+                pill_bg = GOOD_PILL if pct < 20 else (WARN_CLR if pct < 50 else FAIL_CLR)
+            else:
+                # Good habits: low count (<34%) red -> medium (34-69%) orange -> high (>=70%) green
+                pill_bg = GOOD_PILL if pct >= 70 else (WARN_CLR if pct >= 34 else FAIL_CLR)
+        sc_store = "bad_habit_schedule" if is_bad else "habit_schedule"
+        sc_type = self.data[sc_store].get(habit, {}).get("type", "daily")
+        suffix = " P" if sc_type == "periodic" else (" W" if sc_type == "weekly" else "")
+        return f"{total}{suffix}", pill_bg
 
     # ═══════════════════════════════════════════════════════════════════════════
     # Toggle helpers
@@ -943,7 +1132,10 @@ class HabitTrackerApp(tk.Tk):
         if idx < 0: return
         habits = self._habits_list()
         if idx >= len(habits): return
-        habit = habits[idx]
+        self._show_habit_menu(event, habits[idx], is_bad)
+
+    def _show_habit_menu(self, event, habit, is_bad):
+        """Show context menu to set habit weight (important/normal) and schedule."""
         wt_store = "bad_habit_weights" if is_bad else "habit_weights"
         cur = self.data[wt_store].get(habit, "norm")
 
@@ -1138,26 +1330,14 @@ class HabitTrackerApp(tk.Tk):
         records = self.data[store].get(mk, {})
         sched_d = self._sched_days(habit, is_bad, y, m, dim)
         total   = sum(1 for d in sched_d if records.get(habit,{}).get(str(d),False))
-        pct     = int(total / len(sched_d) * 100) if sched_d else 0
-        if is_bad:
-            pill_bg = FAIL_CLR if total > 0 else BG_CARD
-        else:
-            pill_bg = chk_accent if pct>=70 else (WARN_CLR if pct>=40 else FAIL_CLR)
+        pill_txt, pill_bg = self._pill_style(habit, total, len(sched_d), is_bad)
         if habit in self._pill_labels:
-            self._pill_labels[habit].config(text=str(total), bg=pill_bg)
+            self._pill_labels[habit].config(text=pill_txt, bg=pill_bg)
 
         # Update summary rows for this day
         habits = self._habits_list()
         n_habits = len(habits)
-        wt_store = "bad_habit_weights" if is_bad else "habit_weights"
-        def _w(h): return 2 if self.data[wt_store].get(h,"norm")=="imp" else 1
-        # Only habits scheduled for this day count
-        sched_h = [h for h in habits if day in self._sched_days(h, is_bad, y, m, dim)]
-        done_d  = sum(1 for h in sched_h if records.get(h,{}).get(str(day), False))
-        left_d  = len(sched_h) - done_d
-        tw_d    = sum(_w(h) for h in sched_h)
-        dw_d    = sum(_w(h) for h in sched_h if records.get(h,{}).get(str(day), False))
-        pct_d   = int(dw_d / tw_d * 100) if tw_d else 0
+        _, done_d, left_d, _, _, pct_d = self._day_metrics(day, habits, records, is_bad, y, m, dim)
 
         if hasattr(self, "_left_labels") and day in self._left_labels:
             lbl = self._left_labels[day]
@@ -1301,16 +1481,23 @@ class HabitTrackerApp(tk.Tk):
     # Stats
     # ═══════════════════════════════════════════════════════════════════════════
     def _update_stats(self, records, habits, dim, is_bad=False):
-        today_num = self.today.day if (self.cur_year==self.today.year and self.cur_month==self.today.month) else dim
-        possible  = len(habits) * today_num
-        done = sum(
-            sum(1 for d in range(1,today_num+1) if records.get(h,{}).get(str(d),False))
-            for h in habits
-        )
-        pct    = int(done/possible*100) if possible else 0
+        elapsed = self._elapsed_days(self.cur_year, self.cur_month, dim)
+        done = possible = done_w_sum = possible_w_sum = 0
+        for d in range(1, elapsed + 1):
+            sched_h, done_d, _, done_w, total_w, _ = self._day_metrics(
+                d, habits, records, is_bad, self.cur_year, self.cur_month, dim
+            )
+            done += done_d
+            possible += len(sched_h)
+            done_w_sum += done_w
+            possible_w_sum += total_w
+        pct    = round(done_w_sum / possible_w_sum * 100) if possible_w_sum else 0
         streak = self._calc_streak(is_bad)
-        best   = max(habits, key=lambda h: sum(1 for d in range(1,dim+1) if records.get(h,{}).get(str(d),False)), default="—")
-        bc     = sum(1 for d in range(1,dim+1) if records.get(best,{}).get(str(d),False))
+        def _habit_done_cnt(h):
+            sd = self._sched_days(h, is_bad, self.cur_year, self.cur_month, dim)
+            return sum(1 for d in sd if records.get(h, {}).get(str(d), False))
+        best   = max(habits, key=_habit_done_cnt, default="—")
+        bc     = _habit_done_cnt(best) if habits else 0
         if is_bad:
             self.stats_label.config(text=(
                 f"⚠️  {done} bad acts\n"
@@ -1371,17 +1558,24 @@ class HabitTrackerApp(tk.Tk):
         idx,old = sel[0], self.data["habits"][sel[0]]
         new = simpledialog.askstring("Rename","New name:",initialvalue=old,parent=self)
         if new and new.strip() and new.strip()!=old:
+            new_n = new.strip()
             for mk in self.data["records"]:
                 if old in self.data["records"][mk]:
-                    self.data["records"][mk][new.strip()] = self.data["records"][mk].pop(old)
-            self.data["habits"][idx]=new.strip(); save_data(self.data); self.refresh_grid()
+                    self.data["records"][mk][new_n] = self.data["records"][mk].pop(old)
+            for store in ("habit_weights", "habit_schedule"):
+                if old in self.data[store]:
+                    self.data[store][new_n] = self.data[store].pop(old)
+            self.data["habits"][idx]=new_n; save_data(self.data); self.refresh_grid()
 
     def _remove_habit(self):
         sel = self.habit_listbox.curselection()
         if not sel: messagebox.showinfo("Select","Select a habit first.",parent=self); return
         name = self.data["habits"][sel[0]]
         if messagebox.askyesno("Remove",f'Remove "{name}"?',parent=self):
-            self.data["habits"].pop(sel[0]); save_data(self.data); self.refresh_grid()
+            self.data["habits"].pop(sel[0])
+            for store in ("habit_weights", "habit_schedule"):
+                self.data[store].pop(name, None)
+            save_data(self.data); self.refresh_grid()
 
     # ── Bad habits management ──────────────────────────────────────────────────
     def _add_bad_habit(self):
@@ -1395,17 +1589,24 @@ class HabitTrackerApp(tk.Tk):
         idx,old = sel[0], self.data["bad_habits"][sel[0]]
         new = simpledialog.askstring("Rename","New name:",initialvalue=old,parent=self)
         if new and new.strip() and new.strip()!=old:
+            new_n = new.strip()
             for mk in self.data["bad_records"]:
                 if old in self.data["bad_records"][mk]:
-                    self.data["bad_records"][mk][new.strip()] = self.data["bad_records"][mk].pop(old)
-            self.data["bad_habits"][idx]=new.strip(); save_data(self.data); self.refresh_grid()
+                    self.data["bad_records"][mk][new_n] = self.data["bad_records"][mk].pop(old)
+            for store in ("bad_habit_weights", "bad_habit_schedule"):
+                if old in self.data[store]:
+                    self.data[store][new_n] = self.data[store].pop(old)
+            self.data["bad_habits"][idx]=new_n; save_data(self.data); self.refresh_grid()
 
     def _remove_bad_habit(self):
         sel = self.habit_listbox.curselection()
         if not sel: messagebox.showinfo("Select","Select a habit first.",parent=self); return
         name = self.data["bad_habits"][sel[0]]
         if messagebox.askyesno("Remove",f'Remove "{name}"?',parent=self):
-            self.data["bad_habits"].pop(sel[0]); save_data(self.data); self.refresh_grid()
+            self.data["bad_habits"].pop(sel[0])
+            for store in ("bad_habit_weights", "bad_habit_schedule"):
+                self.data[store].pop(name, None)
+            save_data(self.data); self.refresh_grid()
 
     # ═══════════════════════════════════════════════════════════════════════════
     # Notes tab

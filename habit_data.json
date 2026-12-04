@@ -1,17 +1,17 @@
 {
   "habits": [
+    "Wake at 9 AM",
     "Brush(Mrng)",
     "Bath(within 20min)",
-    "Check poty seat",
     "Breakfast",
     "Anxiety Tablet",
     "Go Outside",
+    "Lunch",
     "Infection tablet",
-    "Study(2+ hrs)",
-    "Solve LMS/Leetcode",
+    "Library",
+    "Dinner",
     "Brush and face wash(Night)",
-    "Sleep at 11PM",
-    "hh"
+    "Sleep at 11PM"
   ],
   "records": {
     "2026-11": {
@@ -89,21 +89,24 @@
         "18": true,
         "17": true,
         "19": true,
-        "21": false
+        "21": false,
+        "22": true,
+        "23": true,
+        "24": true,
+        "26": true,
+        "29": true,
+        "30": true
       },
       "Sleep at 11PM": {
         "16": false,
         "18": false,
         "17": false,
-        "19": false
-      },
-      "Study(2+ hrs)": {
-        "16": false,
-        "17": true,
-        "18": true,
-        "19": true,
-        "20": true,
-        "21": true
+        "19": false,
+        "22": false,
+        "24": true,
+        "25": true,
+        "26": true,
+        "30": true
       },
       "Anxiety Tablet": {
         "16": true,
@@ -111,21 +114,33 @@
         "18": true,
         "17": true,
         "19": true,
-        "21": true
+        "21": true,
+        "22": true,
+        "23": true
       },
       "Bath(within 20min)": {
         "16": true,
         "20": true,
         "18": false,
         "17": true,
-        "19": true
+        "19": true,
+        "22": false,
+        "23": true,
+        "24": false,
+        "29": true
       },
       "Infection tablet": {
         "16": true,
         "20": false,
         "18": true,
         "17": true,
-        "19": true
+        "19": true,
+        "21": true,
+        "22": true,
+        "23": true,
+        "24": true,
+        "26": true,
+        "25": true
       },
       "Breakfast": {
         "20": false,
@@ -134,7 +149,9 @@
         "17": false,
         "11": false,
         "19": false,
-        "21": true
+        "21": true,
+        "22": false,
+        "24": true
       },
       "Brush and face wash(Night)": {
         "17": true,
@@ -142,13 +159,31 @@
         "16": true,
         "18": true,
         "19": true,
-        "20": true
+        "20": true,
+        "21": true,
+        "22": true,
+        "23": true,
+        "24": true,
+        "25": true,
+        "26": true,
+        "29": true,
+        "30": true,
+        "14": false,
+        "13": false,
+        "12": false,
+        "10": false,
+        "9": false,
+        "11": false,
+        "8": false,
+        "7": false
       },
       "Go Outside": {
         "18": true,
         "19": true,
         "20": true,
-        "21": true
+        "21": true,
+        "22": false,
+        "24": true
       },
       "Check poty seat": {
         "18": true,
@@ -162,6 +197,97 @@
         "17": true,
         "21": true,
         "23": false
+      },
+      "hg": {
+        "21": false
+      },
+      "Wake at 9 AM": {
+        "1": false
+      },
+      "Library": {
+        "16": false,
+        "17": true,
+        "18": true,
+        "19": true,
+        "20": true,
+        "21": true,
+        "24": true
+      }
+    },
+    "2026-12": {
+      "Wake at 9 AM": {
+        "1": true,
+        "2": true,
+        "3": true,
+        "4": false,
+        "5": false,
+        "6": false,
+        "7": false,
+        "8": false,
+        "10": false,
+        "11": false,
+        "12": false,
+        "13": false,
+        "14": false,
+        "15": false,
+        "18": false,
+        "19": false,
+        "21": false,
+        "24": false,
+        "26": false,
+        "27": false,
+        "29": false,
+        "30": false,
+        "31": false,
+        "9": false,
+        "16": false,
+        "28": false,
+        "25": false,
+        "17": false,
+        "20": false,
+        "22": false
+      },
+      "Brush(Mrng)": {
+        "1": true,
+        "2": true
+      },
+      "Breakfast": {
+        "1": true,
+        "3": true
+      },
+      "Go Outside": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "Solve LMS/Leetcode": {
+        "1": false
+      },
+      "Brush and face wash(Night)": {
+        "1": false
+      },
+      "Sleep at 11PM": {
+        "1": false
+      },
+      "Bath(within 20min)": {
+        "2": true
+      },
+      "Lunch": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "Infection tablet": {
+        "1": true,
+        "2": true,
+        "3": true
+      },
+      "Dinner": {
+        "1": true
+      },
+      "Library": {
+        "1": false,
+        "2": true
       }
     }
   },
@@ -173,7 +299,16 @@
       "18": "Normal 😐",
       "19": "Normal 😐",
       "21": "Stressed 😤",
-      "20": "Normal 😐"
+      "20": "Normal 😐",
+      "22": "Stressed 😤",
+      "23": "Stressed 😤",
+      "24": "Stressed 😤",
+      "25": "Stressed 😤",
+      "26": "Stressed 😤",
+      "27": "Stressed 😤",
+      "28": "Stressed 😤",
+      "29": "Stressed 😤",
+      "30": "Stressed 😤"
     }
   },
   "bad_habits": [
@@ -204,7 +339,16 @@
         "18": true,
         "19": true,
         "20": true,
-        "21": true
+        "21": true,
+        "23": true,
+        "22": true,
+        "24": true,
+        "25": false,
+        "27": true,
+        "28": true,
+        "29": true,
+        "30": true,
+        "26": false
       },
       "Goon": {
         "15": true,
@@ -213,19 +357,44 @@
         "18": true,
         "19": true,
         "20": true,
-        "21": true
+        "21": true,
+        "22": true,
+        "23": true,
+        "24": true,
+        "25": true,
+        "27": true,
+        "28": true,
+        "29": true,
+        "30": true
       },
       "PUBG": {
         "15": true,
         "12": false,
         "17": false,
-        "21": true
+        "21": true,
+        "23": true,
+        "22": true,
+        "24": true,
+        "25": true,
+        "26": true,
+        "27": true,
+        "29": true,
+        "30": true,
+        "28": true
       },
       "Did'nt go to clg": {
         "16": true,
         "17": true,
         "18": false,
-        "15": true
+        "15": true,
+        "23": true,
+        "24": true,
+        "25": true,
+        "26": true,
+        "27": true,
+        "29": true,
+        "30": true,
+        "28": true
       },
       "Insta 2+ hrs": {
         "16": true,
@@ -234,12 +403,74 @@
         "18": true,
         "19": true,
         "20": true,
-        "21": true
+        "21": true,
+        "23": true,
+        "22": true,
+        "24": true,
+        "25": true,
+        "26": false,
+        "27": true,
+        "28": true,
+        "29": true,
+        "30": true,
+        "14": false,
+        "13": false,
+        "12": false,
+        "10": false
+      }
+    },
+    "2026-12": {
+      "Did'nt go to clg": {
+        "1": true,
+        "2": false,
+        "5": false,
+        "6": false,
+        "8": false,
+        "11": false,
+        "13": false,
+        "15": false,
+        "17": false,
+        "21": false,
+        "22": false,
+        "24": false,
+        "26": false,
+        "27": false,
+        "29": false,
+        "28": false,
+        "30": false,
+        "31": false,
+        "10": false,
+        "3": true,
+        "7": false,
+        "9": false,
+        "16": false,
+        "19": false,
+        "23": false,
+        "25": false,
+        "18": false,
+        "12": false,
+        "14": false,
+        "20": false
+      },
+      "PUBG": {
+        "1": true,
+        "3": true
+      },
+      "Goon": {
+        "1": false,
+        "2": true,
+        "3": true
+      },
+      "Insta 2+ hrs": {
+        "1": false
+      },
+      "Slept Late (12am+)": {
+        "1": true
       }
     }
   },
   "notes": {
-    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg workhighligh",
+    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n",
     "fwef": ""
   },
   "habit_weights": {
@@ -247,17 +478,26 @@
     "Brush(Mrng)": "norm",
     "Anxiety Tablet": "norm",
     "Breakfast": "imp",
-    "Study(2+ hrs)": "imp",
     "Infection tablet": "norm",
-    "Solve LMS/Leetcode": "imp",
     "Sleep at 11PM": "imp",
-    "hh": "norm"
+    "hh": "norm",
+    "hg": "norm",
+    "Wake at 9 AM": "imp",
+    "Lunch": "imp",
+    "Dinner": "imp",
+    "Library": "imp"
   },
   "bad_habit_weights": {
-    "Goon": "norm"
+    "Goon": "norm",
+    "PUBG": "norm"
   },
   "habit_schedule": {
     "hh": {
+      "type": "periodic",
+      "every": 2,
+      "start": 1
+    },
+    "hg": {
       "type": "periodic",
       "every": 2,
       "start": 1
