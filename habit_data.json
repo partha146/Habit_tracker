@@ -3,13 +3,16 @@
     "Wake at 9 AM",
     "Brush(Mrng)",
     "Bath(within 20min)",
+    "YELLO",
     "Breakfast",
     "Suncreen",
     "Anxiety Tablet",
     "Go Outside",
+    "YELLO",
     "Lunch",
     "Infection tablet",
     "Library",
+    "YELLO",
     "Dinner",
     "Brush",
     "Night Mosturizer",
@@ -541,8 +544,8 @@
     }
   },
   "notes": {
-    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n6. spects\n\nHabbit-add yelo lines btwn time in habit tracker, make it efficient with chatgpt\n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n",
-    "Random things": "In dating apps, use photos where u are in ur natural hapitats, reading books, doing projects, driving"
+    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n6. spects\n\nHabbit-add yelo lines btwn time in habit tracker, make it efficient with chatgpt, show todays time\n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n",
+    "Random things": "In dating apps, use photos where u are in ur natural hapitats, reading books, doing projects, driving, trekking"
   },
   "habit_weights": {
     "Go Outside": "imp",

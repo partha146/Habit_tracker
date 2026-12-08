@@ -109,6 +109,10 @@ def save_data(data: dict):
 
 def month_key(y, m): return f"{y}-{m:02d}"
 
+def _is_separator(name: str) -> bool:
+    """Return True if a habit entry is a 'YELLO' horizontal section divider."""
+    return name.strip().upper() == "YELLO"
+
 # ─── Defaults ─────────────────────────────────────────────────────────────────
 DEFAULT_HABITS = [
     "Wake up before 7am", "Exercise / Meditate", "Check DMs / Email",
@@ -152,6 +156,110 @@ FB  = ("Segoe UI", 10)
 FS  = ("Segoe UI", 9)
 FXS = ("Segoe UI", 7)
 FEM = ("Segoe UI", 11)
+
+# ─── Sidebar custom list (allows thin YELLO divider rows) ─────────────────────
+class _SidebarHabitList(tk.Frame):
+    """Scrollable sidebar list where YELLO separators render as thin 2px bars."""
+    def __init__(self, parent, select_bg):
+        super().__init__(parent, bg=BG_CARD)
+        self.select_bg = select_bg
+        self.canvas = tk.Canvas(self, bg=BG_CARD, highlightthickness=0, bd=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.inner = tk.Frame(self.canvas, bg=BG_CARD)
+        self._cwin = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
+        self.inner.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfig(self._cwin, width=e.width))
+        self._rows = []          # [(outer_frame, inner_widget, is_sep, base_bg), ...]
+        self._visual_order = []  # current display order of indices
+        self._selected = None
+
+    def curselection(self):
+        return (self._selected,) if self._selected is not None and 0 <= self._selected < len(self._rows) else ()
+
+    def _apply_row_style(self, idx, selected=False, dragged=False):
+        rf, child, is_sep, base_bg = self._rows[idx]
+        if is_sep:
+            rf.config(bg=BG_CARD)
+            child.config(bg="#FACC15" if (selected or dragged) else "#4A4A28")
+        else:
+            bg = self.select_bg if (selected or dragged) else base_bg
+            rf.config(bg=bg)
+            child.config(bg=bg, fg="white" if (selected or dragged) else TEXT_WHITE)
+
+    def selection_clear(self, *_):
+        if self._selected is not None and 0 <= self._selected < len(self._rows):
+            self._apply_row_style(self._selected, selected=False)
+        self._selected = None
+
+    def selection_set(self, idx):
+        self.selection_clear()
+        if 0 <= idx < len(self._rows):
+            self._selected = idx
+            self._apply_row_style(idx, selected=True)
+
+    def populate(self, items, weights, on_press, on_motion, on_release, on_rclick):
+        for w in self.inner.winfo_children():
+            w.destroy()
+        self._rows = []
+        self._selected = None
+        for idx, x in enumerate(items):
+            is_sep = _is_separator(x)
+            if is_sep:
+                rf = tk.Frame(self.inner, bg=BG_CARD, pady=2, cursor="hand2")
+                rf.pack(fill="x")
+                line = tk.Frame(rf, bg="#4A4A28", height=2, cursor="hand2")
+                line.pack(fill="x", padx=6)
+                self._rows.append((rf, line, True, BG_CARD))
+                widgets = (rf, line)
+            else:
+                is_imp = weights.get(x, "norm") == "imp"
+                base_bg = IMP_ROW if is_imp else BG_CARD
+                rf = tk.Frame(self.inner, bg=base_bg, cursor="hand2")
+                rf.pack(fill="x")
+                lbl = tk.Label(rf, text=f"  {x}", font=FS, bg=base_bg,
+                               fg=TEXT_WHITE, anchor="w", pady=2, cursor="hand2")
+                lbl.pack(fill="x")
+                self._rows.append((rf, lbl, False, base_bg))
+                widgets = (rf, lbl)
+            for w in widgets:
+                w.bind("<Button-1>",        lambda e, i=idx: on_press(i, e))
+                w.bind("<B1-Motion>",       on_motion)
+                w.bind("<ButtonRelease-1>", on_release)
+                w.bind("<Button-3>",        lambda e, i=idx: on_rclick(i, e))
+        self._visual_order = list(range(len(self._rows)))
+
+    def index_at_y_root(self, y_root):
+        if not self._visual_order:
+            return -1
+        best_pos = 0
+        best_dist = float("inf")
+        for pos, orig_idx in enumerate(self._visual_order):
+            rf = self._rows[orig_idx][0]
+            cy = rf.winfo_rooty() + rf.winfo_height() / 2.0
+            d = abs(y_root - cy)
+            if d < best_dist:
+                best_dist = d
+                best_pos = pos
+        return best_pos
+
+    def preview_move(self, from_idx, to_pos):
+        order = list(range(len(self._rows)))
+        item = order.pop(from_idx)
+        order.insert(to_pos, item)
+        self._visual_order = order
+        for idx in order:
+            self._rows[idx][0].pack_forget()
+        for idx in order:
+            self._rows[idx][0].pack(fill="x")
+            self._apply_row_style(idx, dragged=(idx == from_idx))
+
+    def restore_order(self):
+        self._visual_order = list(range(len(self._rows)))
+        for rf, *_ in self._rows:
+            rf.pack_forget()
+        for idx, (rf, *_) in enumerate(self._rows):
+            rf.pack(fill="x")
+            self._apply_row_style(idx, selected=(idx == self._selected))
 
 # ─── Main window ──────────────────────────────────────────────────────────────
 class HabitTrackerApp(tk.Tk):
@@ -343,7 +451,7 @@ class HabitTrackerApp(tk.Tk):
 
         # Month nav (right)
         nav = tk.Frame(top, bg=BG_HEADER)
-        nav.pack(side="right", padx=18)
+        nav.pack(side="right", padx=(6, 18))
         tk.Button(nav, text="◀", command=self._prev_month, font=FH,
                   bg=BG_CARD, fg=ACCENT2, relief="flat", padx=10, pady=4,
                   activebackground=ACCENT, activeforeground="white", cursor="hand2").pack(side="left")
@@ -355,6 +463,14 @@ class HabitTrackerApp(tk.Tk):
         tk.Button(nav, text="Today", command=self._goto_today, font=FS,
                   bg=ACCENT, fg="white", relief="flat", padx=8, pady=4,
                   activebackground=ACCENT2, cursor="hand2").pack(side="left", padx=(12, 0))
+
+        # Live 12h AM/PM clock placed cleanly to the left of month nav
+        self.clock_label = tk.Label(
+            top, text="", font=("Segoe UI", 10, "bold"),
+            bg=BG_CARD, fg=ACCENT2, padx=12, pady=5
+        )
+        self.clock_label.pack(side="right", padx=(12, 14))
+        self._tick_clock()
 
         # Title (left)
         tk.Label(top, text="✨", font=("Segoe UI", 20), bg=BG_HEADER, fg=ACCENT2).pack(side="left", padx=(18, 4))
@@ -418,6 +534,13 @@ class HabitTrackerApp(tk.Tk):
             else:
                 btn.config(bg=BG_CARD, fg=TEXT_MUTED, activebackground=BG_HEADER, activeforeground=TEXT_WHITE)
 
+    def _tick_clock(self):
+        """Update the top bar 12-hour AM/PM clock every second."""
+        if hasattr(self, "clock_label") and self.clock_label.winfo_exists():
+            now_str = datetime.datetime.now().strftime("%I:%M %p").lstrip("0")
+            self.clock_label.config(text=f"🕒  {now_str}")
+            self.after(1000, self._tick_clock)
+
     # ── Custom window controls ─────────────────────────────────────────────────
     def _win_drag_start(self, e): self._drag_win_x=e.x_root-self.winfo_x(); self._drag_win_y=e.y_root-self.winfo_y()
     def _win_drag_move(self, e):
@@ -457,85 +580,100 @@ class HabitTrackerApp(tk.Tk):
         is_bad = (self.active_tab == "bad")
         label  = "BAD HABITS" if is_bad else "HABITS"
         tk.Label(parent, text=label, font=FH, bg=BG_CARD,
-                 fg=FAIL_CLR if is_bad else ACCENT2, pady=14).pack(fill="x", padx=10)
+                 fg=FAIL_CLR if is_bad else ACCENT2, pady=10).pack(fill="x", padx=10)
 
         self._drag_idx = self._drag_ghost = self._drag_target = None
 
         lf = tk.Frame(parent, bg=BG_CARD)
         lf.pack(fill="both", expand=True, padx=6)
-        self.habit_listbox = tk.Listbox(
-            lf, bg=BG_CARD, fg=TEXT_WHITE, font=FS,
-            selectbackground=FAIL_CLR if is_bad else ACCENT,
-            selectforeground="white", relief="flat",
-            activestyle="none", bd=0, highlightthickness=0, cursor="hand2",
-        )
+        self.habit_listbox = _SidebarHabitList(lf, FAIL_CLR if is_bad else ACCENT)
         self.habit_listbox.pack(fill="both", expand=True)
-        lb = self.habit_listbox
-        lb.bind("<Button-1>",        self._drag_start)
-        lb.bind("<B1-Motion>",       self._drag_motion)
-        lb.bind("<ButtonRelease-1>", self._drag_drop)
-        lb.bind("<Button-3>", lambda e, is_b=is_bad: self._listbox_toggle_imp(e, is_b))
 
         tk.Label(parent, text="⠿ drag to reorder", font=("Segoe UI", 7),
-                 bg=BG_CARD, fg=GRID_LINE).pack(pady=(0, 2))
+                 bg=BG_CARD, fg=GRID_LINE).pack(pady=(0, 1))
 
-        bf = tk.Frame(parent, bg=BG_CARD, pady=8)
+        bf = tk.Frame(parent, bg=BG_CARD, pady=4)
         bf.pack(fill="x", padx=6)
         add_cmd    = self._add_bad_habit    if is_bad else self._add_habit
         rename_cmd = self._rename_bad_habit if is_bad else self._rename_habit
         remove_cmd = self._remove_bad_habit if is_bad else self._remove_habit
         for txt, cmd in [("+ Add", add_cmd), ("✎ Rename", rename_cmd), ("✕ Remove", remove_cmd)]:
             tk.Button(bf, text=txt, command=cmd, font=FS,
-                      bg=BG_DARK, fg=TEXT_WHITE, relief="flat", pady=5,
+                      bg=BG_DARK, fg=TEXT_WHITE, relief="flat", pady=4,
                       activebackground=FAIL_CLR if is_bad else ACCENT,
-                      activeforeground="white", cursor="hand2").pack(fill="x", pady=2)
+                      activeforeground="white", cursor="hand2").pack(fill="x", pady=1)
 
-        tk.Label(parent, text="THIS MONTH", font=FS, bg=BG_CARD, fg=TEXT_MUTED).pack(pady=(10, 2))
+        tk.Label(parent, text="THIS MONTH", font=FS, bg=BG_CARD, fg=TEXT_MUTED).pack(pady=(6, 2))
         self.stats_label = tk.Label(parent, text="", font=FS, bg=BG_CARD,
                                     fg=FAIL_CLR if is_bad else ACCENT2, justify="left")
         self.stats_label.pack(padx=10, fill="x")
 
-        # Quick lock indicator / button at bottom of sidebar
+        # Bottom controls: Past lock + Readme button
+        bottom_box = tk.Frame(parent, bg=BG_CARD)
+        bottom_box.pack(side="bottom", fill="x", padx=8, pady=(2, 8))
+
         self.sidebar_lock_lbl = tk.Label(
-            parent,
+            bottom_box,
             text="🔓 Past: Editable" if self.allow_edit_past else "🔒 Past: Locked",
             font=("Segoe UI", 8, "bold"),
             bg=BG_CARD,
             fg="#10B981" if self.allow_edit_past else TEXT_MUTED,
             cursor="hand2"
         )
-        self.sidebar_lock_lbl.pack(side="bottom", pady=8, padx=6)
+        self.sidebar_lock_lbl.pack(pady=(0, 5))
         self.sidebar_lock_lbl.bind("<Button-1>", lambda e: self._toggle_allow_edit_past())
+
+        tk.Button(
+            bottom_box, text="📖  Readme", command=self._show_readme,
+            font=("Segoe UI", 8, "bold"), bg=BG_DARK, fg=ACCENT2,
+            relief="flat", pady=4,
+            activebackground=FAIL_CLR if is_bad else ACCENT,
+            activeforeground="white", cursor="hand2"
+        ).pack(fill="x", padx=8)
 
     # ── Drag-and-drop ──────────────────────────────────────────────────────────
     def _habits_list(self):
         return self.data["bad_habits"] if self.active_tab == "bad" else self.data["habits"]
 
-    def _drag_start(self, event):
-        lb  = self.habit_listbox
-        idx = lb.nearest(event.y)
-        h   = self._habits_list()
+    def _populate_habit_listbox(self, items, is_bad):
+        """Render habit list items in the sidebar, styling YELLO dividers and Important tasks."""
+        wt_store = "bad_habit_weights" if is_bad else "habit_weights"
+        self.habit_listbox.populate(
+            items,
+            self.data[wt_store],
+            on_press=self._drag_start,
+            on_motion=self._drag_motion,
+            on_release=self._drag_drop,
+            on_rclick=lambda idx, e, is_b=is_bad: self._listbox_toggle_imp(idx, e, is_b),
+        )
+
+    def _drag_start(self, idx, event):
+        lb = self.habit_listbox
+        h  = self._habits_list()
         if idx < 0 or idx >= len(h): return
         self._drag_idx = idx; self._drag_target = idx
-        lb.selection_clear(0, "end"); lb.selection_set(idx)
+        lb.selection_set(idx)
         ghost = tk.Toplevel(self)
         ghost.overrideredirect(True); ghost.attributes("-alpha", 0.80); ghost.attributes("-topmost", True)
-        tk.Label(ghost, text=f"  {h[idx]}  ", font=FS, bg=ACCENT, fg="white",
-                 relief="flat", padx=4, pady=4).pack()
+        is_sep = _is_separator(h[idx])
+        tk.Label(
+            ghost,
+            text="  ━━ YELLO ━━  " if is_sep else f"  {h[idx]}  ",
+            font=FS,
+            bg="#854D0E" if is_sep else ACCENT,
+            fg="#FACC15" if is_sep else "white",
+            relief="flat", padx=4, pady=4,
+        ).pack()
         self._drag_ghost = ghost; self._move_ghost(event)
 
     def _drag_motion(self, event):
         if self._drag_idx is None: return
         self._move_ghost(event)
         lb = self.habit_listbox; h = self._habits_list()
-        target = max(0, min(lb.nearest(event.y), len(h) - 1))
+        target = max(0, min(lb.index_at_y_root(event.y_root), len(h) - 1))
         if target != self._drag_target:
             self._drag_target = target
-            tmp = h[:]; item = tmp.pop(self._drag_idx); tmp.insert(target, item)
-            lb.delete(0, "end")
-            for i, x in enumerate(tmp): lb.insert("end", f"  {x}")
-            lb.itemconfig(target, bg=ACCENT, fg="white")
-            lb.itemconfig(self._drag_idx, bg=ROW_ALT, fg=TEXT_MUTED)
+            lb.preview_move(self._drag_idx, target)
 
     def _drag_drop(self, event):
         if self._drag_idx is None: return
@@ -546,17 +684,24 @@ class HabitTrackerApp(tk.Tk):
             item = h.pop(self._drag_idx); h.insert(target, item)
             save_data(self.data); self.refresh_grid()
         else:
-            lb = self.habit_listbox
-            is_bad = (self.active_tab == "bad")
-            wt_store = "bad_habit_weights" if is_bad else "habit_weights"
-            for i, name in enumerate(h):
-                is_imp = self.data[wt_store].get(name, "norm") == "imp"
-                lb.itemconfig(i, bg=IMP_ROW if is_imp else BG_CARD, fg=TEXT_WHITE)
+            self.habit_listbox.restore_order()
         self._drag_idx = self._drag_target = None
 
     def _move_ghost(self, event):
         if self._drag_ghost:
             self._drag_ghost.geometry(f"+{event.x_root+12}+{event.y_root-10}")
+
+    def _on_global_mousewheel(self, event):
+        """Scroll sidebar habit list when hovered over it, otherwise scroll main grid."""
+        lb = getattr(self, "habit_listbox", None)
+        if self.active_tab != "notes" and lb is not None and lb.winfo_exists():
+            lx, ly = lb.winfo_rootx(), lb.winfo_rooty()
+            lw, lh = lb.winfo_width(), lb.winfo_height()
+            if lx <= event.x_root <= lx + lw and ly <= event.y_root <= ly + lh:
+                if lb.inner.winfo_height() > lb.canvas.winfo_height():
+                    lb.canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+                return
+        self.canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
 
     # ── Scroll area ────────────────────────────────────────────────────────────
     def _build_scroll_area(self, parent):
@@ -569,7 +714,7 @@ class HabitTrackerApp(tk.Tk):
         self._cwin  = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
         self.inner.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
         self.canvas.bind("<Configure>", self._on_canvas_resize)
-        self.canvas.bind_all("<MouseWheel>", lambda e: self.canvas.yview_scroll(int(-1*(e.delta/120)), "units"))
+        self.canvas.bind_all("<MouseWheel>", self._on_global_mousewheel)
 
     def _on_canvas_resize(self, event): self._update_canvas_width(event.width)
 
@@ -605,14 +750,7 @@ class HabitTrackerApp(tk.Tk):
         moods   = self.data["moods"].get(mk, {})
 
         # sidebar list
-        is_bad_tab = (self.active_tab == "bad")
-        wt_store_sb = "bad_habit_weights" if is_bad_tab else "habit_weights"
-        self.habit_listbox.delete(0, "end")
-        for h in habits:
-            is_imp = self.data[wt_store_sb].get(h, "norm") == "imp"
-            self.habit_listbox.insert("end", f"  {h}")
-            if is_imp:
-                self.habit_listbox.itemconfig("end", fg=TEXT_WHITE, bg=IMP_ROW)
+        self._populate_habit_listbox(habits, is_bad)
 
         G = tk.Frame(self.inner, bg=BG_DARK)
         G.pack(fill="x", padx=4, pady=4)
@@ -692,13 +830,21 @@ class HabitTrackerApp(tk.Tk):
         wt_store  = "bad_habit_weights" if is_bad else "habit_weights"
         sc_store  = "bad_habit_schedule" if is_bad else "habit_schedule"
 
+        task_num = 0
         for i, habit in enumerate(habits):
+            if _is_separator(habit):
+                tk.Frame(G, bg="#4A4A28", height=2).grid(
+                    row=crow, column=0, columnspan=dim+2, sticky="ew", pady=0
+                )
+                crow += 1
+                continue
+            task_num += 1
             is_imp  = self.data[wt_store].get(habit, "norm") == "imp"
             row_bg  = IMP_ROW if is_imp else BG_CARD
             self._imp_row_bgs[habit] = row_bg
             sched_days = self._sched_days(habit, is_bad, y, m, dim)
             total  = 0
-            lbl = tk.Label(G, text=f"{i+1}. {habit}", font=FB,
+            lbl = tk.Label(G, text=f"{task_num}. {habit}", font=FB,
                            bg=row_bg, fg=TEXT_WHITE,
                            anchor="w", padx=8)
             lbl.grid(row=crow, column=0, sticky="ew", ipady=5)
@@ -749,7 +895,7 @@ class HabitTrackerApp(tk.Tk):
             crow += 1
 
         # ── Per-day summary rows (tasks left + % done) ────────────────────────
-        n_habits = len(habits)
+        n_habits = sum(1 for h in habits if not _is_separator(h))
         self._left_labels = {}
         self._pct_labels  = {}
 
@@ -1107,7 +1253,8 @@ class HabitTrackerApp(tk.Tk):
 
     def _day_metrics(self, day, habits, records, is_bad, year, month, dim):
         """Return (sched_h, done_d, left_d, done_w, total_w, pct_d) for a day."""
-        sched_h = [h for h in habits if day in self._sched_days(h, is_bad, year, month, dim)]
+        real_h  = [h for h in habits if not _is_separator(h)]
+        sched_h = [h for h in real_h if day in self._sched_days(h, is_bad, year, month, dim)]
         done_d  = sum(1 for h in sched_h if records.get(h, {}).get(str(day), False))
         left_d  = len(sched_h) - done_d
         total_w = sum(self._habit_weight(h, is_bad) for h in sched_h)
@@ -1141,13 +1288,11 @@ class HabitTrackerApp(tk.Tk):
     # ═══════════════════════════════════════════════════════════════════════════
     # Toggle helpers
     # ═══════════════════════════════════════════════════════════════════════════
-    def _listbox_toggle_imp(self, event, is_bad):
-        """Right-click on sidebar listbox → show context menu to set imp/norm."""
-        lb = self.habit_listbox
-        idx = lb.nearest(event.y)
-        if idx < 0: return
+    def _listbox_toggle_imp(self, idx, event, is_bad):
+        """Right-click on sidebar list → show context menu to set imp/norm."""
         habits = self._habits_list()
-        if idx >= len(habits): return
+        if idx < 0 or idx >= len(habits) or _is_separator(habits[idx]): return
+        self.habit_listbox.selection_set(idx)
         self._show_habit_menu(event, habits[idx], is_bad)
 
     def _show_habit_menu(self, event, habit, is_bad):
@@ -1493,15 +1638,89 @@ class HabitTrackerApp(tk.Tk):
         if hasattr(self, "sidebar_lock_lbl") and self.sidebar_lock_lbl and self.sidebar_lock_lbl.winfo_exists():
             self.sidebar_lock_lbl.config(text=text, fg=fg)
 
+    def _show_readme(self):
+        """Show a concise guide to hidden / non-obvious features."""
+        dlg = tk.Toplevel(self)
+        dlg.title("Readme — Features & Tips")
+        dlg.configure(bg=BG_CARD)
+        dlg.resizable(False, False)
+        dlg.grab_set()
+        self.update_idletasks()
+        px, py = self.winfo_rootx(), self.winfo_rooty()
+        pw, ph = self.winfo_width(), self.winfo_height()
+        W, H = 560, 580
+        dlg.geometry(f"{W}x{H}+{px + pw//2 - W//2}+{py + ph//2 - H//2}")
+
+        btn_row = tk.Frame(dlg, bg=BG_CARD)
+        btn_row.pack(side="bottom", fill="x", padx=18, pady=12)
+        tk.Button(btn_row, text="Got it", font=FB, bg=ACCENT, fg="white",
+                  relief="flat", padx=20, pady=6, cursor="hand2",
+                  command=dlg.destroy).pack(side="right")
+
+        tk.Frame(dlg, bg=GRID_LINE, height=1).pack(side="bottom", fill="x", padx=18)
+
+        hdr = tk.Frame(dlg, bg=BG_HEADER, pady=12, padx=18)
+        hdr.pack(fill="x")
+        tk.Label(hdr, text="📖  Hidden Features & Guide", font=("Segoe UI", 13, "bold"),
+                 bg=BG_HEADER, fg=TEXT_WHITE).pack(anchor="w")
+
+        cv = tk.Canvas(dlg, bg=BG_CARD, highlightthickness=0)
+        sb = tk.Scrollbar(dlg, orient="vertical", command=cv.yview)
+        cv.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        cv.pack(fill="both", expand=True, padx=(16, 4), pady=10)
+
+        inner = tk.Frame(cv, bg=BG_CARD)
+        cwin = cv.create_window((0, 0), window=inner, anchor="nw")
+        inner.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
+        cv.bind("<Configure>", lambda e: cv.itemconfig(cwin, width=e.width))
+        dlg.bind("<MouseWheel>", lambda e: cv.yview_scroll(int(-1 * (e.delta / 120)), "units"))
+
+        tips = [
+            ("🟡  Section Dividers (YELLO)", "#FACC15",
+             "To group tasks (e.g. Morning / Afternoon / Night), click '+ Add' and type YELLO. "
+             "It creates a thin yellow separator bar you can drag anywhere in the left list — "
+             "showing a crisp yellow divider line across the task grid (works in Good & Bad Habits). "
+             "Dividers never count toward tasks left or percentages."),
+            ("⭐  Important vs Normal Weights (Right-Click)", "#F87171",
+             "Right-click any habit (in the left list or grid) and choose Important or Normal:\n"
+             "• Important = 2× weight (dark-red row tint) — counts double in '% done', sidebar stats, and the daily progress graph.\n"
+             "• Normal = 1× weight (default)."),
+            ("🗓  Periodic & Weekly Schedules (Right-Click)", ACCENT2,
+             "Right-click any habit → 'Set Schedule…' to pick Daily, Periodic (every N days), or Weekly (specific weekdays). "
+             "Unscheduled days show a light-red '—' and are excluded from that day's percentage. "
+             "Total pills show 'P' for Periodic or 'W' for Weekly."),
+            ("⠿  Drag & Drop Reordering", TEXT_WHITE,
+             "Click and drag any habit or YELLO divider up/down in the left sidebar list to reorder your routine."),
+            ("🔒  Editing Past Days", "#10B981",
+             "Past days are locked by default to prevent accidental clicks. "
+             "Toggle the switch at the bottom of the grid (or click '🔒 Past: Locked' in the sidebar) to fix yesterday's tasks or mood."),
+            ("🎨  Monthly TOTAL Column Colors", WARN_CLR,
+             "Scored across the full month's scheduled days:\n"
+             "• Good Habits: < 34% Red  ·  34–69% Orange  ·  ≥ 70% Green\n"
+             "• Bad Habits: < 20% Green  ·  20–49% Orange  ·  ≥ 50% Red"),
+            ("✨  Startup Quote Screen", ACCENT2,
+             "Double-click anywhere on the quote screen to fade smoothly into the tracker. "
+             "Add your own quotes to 'Hard Quotes.txt' (no numbering needed)."),
+        ]
+        for title, color, body_txt in tips:
+            card = tk.Frame(inner, bg=BG_DARK, padx=12, pady=9)
+            card.pack(fill="x", pady=5)
+            tk.Label(card, text=title, font=("Segoe UI", 10, "bold"),
+                     bg=BG_DARK, fg=color, anchor="w").pack(fill="x")
+            tk.Label(card, text=body_txt, font=FS, bg=BG_DARK, fg=TEXT_MUTED,
+                     justify="left", anchor="w", wraplength=485).pack(fill="x", pady=(3, 0))
+
     # ═══════════════════════════════════════════════════════════════════════════
     # Stats
     # ═══════════════════════════════════════════════════════════════════════════
     def _update_stats(self, records, habits, dim, is_bad=False):
+        real_habits = [h for h in habits if not _is_separator(h)]
         elapsed = self._elapsed_days(self.cur_year, self.cur_month, dim)
         done = possible = done_w_sum = possible_w_sum = 0
         for d in range(1, elapsed + 1):
             sched_h, done_d, _, done_w, total_w, _ = self._day_metrics(
-                d, habits, records, is_bad, self.cur_year, self.cur_month, dim
+                d, real_habits, records, is_bad, self.cur_year, self.cur_month, dim
             )
             done += done_d
             possible += len(sched_h)
@@ -1512,8 +1731,8 @@ class HabitTrackerApp(tk.Tk):
         def _habit_done_cnt(h):
             sd = self._sched_days(h, is_bad, self.cur_year, self.cur_month, dim)
             return sum(1 for d in sd if records.get(h, {}).get(str(d), False))
-        best   = max(habits, key=_habit_done_cnt, default="—")
-        bc     = _habit_done_cnt(best) if habits else 0
+        best   = max(real_habits, key=_habit_done_cnt, default="—")
+        bc     = _habit_done_cnt(best) if real_habits else 0
         if is_bad:
             self.stats_label.config(text=(
                 f"⚠️  {done} bad acts\n"
@@ -1532,7 +1751,8 @@ class HabitTrackerApp(tk.Tk):
             ))
 
     def _calc_streak(self, is_bad=False):
-        habits = self.data["bad_habits"] if is_bad else self.data["habits"]
+        raw_habits = self.data["bad_habits"] if is_bad else self.data["habits"]
+        habits = [h for h in raw_habits if not _is_separator(h)]
         store  = "bad_records" if is_bad else "records"
         if not habits: return 0
         streak, date = 0, datetime.date.today()
@@ -1566,12 +1786,14 @@ class HabitTrackerApp(tk.Tk):
     def _add_habit(self):
         name = simpledialog.askstring("Add Habit","Habit name:",parent=self)
         if name and name.strip():
-            self.data["habits"].append(name.strip()); save_data(self.data); self.refresh_grid()
+            cleaned = "YELLO" if _is_separator(name) else name.strip()
+            self.data["habits"].append(cleaned); save_data(self.data); self.refresh_grid()
 
     def _rename_habit(self):
         sel = self.habit_listbox.curselection()
         if not sel: messagebox.showinfo("Select","Select a habit first.",parent=self); return
         idx,old = sel[0], self.data["habits"][sel[0]]
+        if _is_separator(old): messagebox.showinfo("Divider","YELLO dividers cannot be renamed.",parent=self); return
         new = simpledialog.askstring("Rename","New name:",initialvalue=old,parent=self)
         if new and new.strip() and new.strip()!=old:
             new_n = new.strip()
@@ -1587,22 +1809,26 @@ class HabitTrackerApp(tk.Tk):
         sel = self.habit_listbox.curselection()
         if not sel: messagebox.showinfo("Select","Select a habit first.",parent=self); return
         name = self.data["habits"][sel[0]]
-        if messagebox.askyesno("Remove",f'Remove "{name}"?',parent=self):
+        label = "YELLO divider" if _is_separator(name) else f'"{name}"'
+        if messagebox.askyesno("Remove",f'Remove {label}?',parent=self):
             self.data["habits"].pop(sel[0])
-            for store in ("habit_weights", "habit_schedule"):
-                self.data[store].pop(name, None)
+            if not _is_separator(name):
+                for store in ("habit_weights", "habit_schedule"):
+                    self.data[store].pop(name, None)
             save_data(self.data); self.refresh_grid()
 
     # ── Bad habits management ──────────────────────────────────────────────────
     def _add_bad_habit(self):
         name = simpledialog.askstring("Add Bad Habit","Bad habit name:",parent=self)
         if name and name.strip():
-            self.data["bad_habits"].append(name.strip()); save_data(self.data); self.refresh_grid()
+            cleaned = "YELLO" if _is_separator(name) else name.strip()
+            self.data["bad_habits"].append(cleaned); save_data(self.data); self.refresh_grid()
 
     def _rename_bad_habit(self):
         sel = self.habit_listbox.curselection()
         if not sel: messagebox.showinfo("Select","Select a habit first.",parent=self); return
         idx,old = sel[0], self.data["bad_habits"][sel[0]]
+        if _is_separator(old): messagebox.showinfo("Divider","YELLO dividers cannot be renamed.",parent=self); return
         new = simpledialog.askstring("Rename","New name:",initialvalue=old,parent=self)
         if new and new.strip() and new.strip()!=old:
             new_n = new.strip()
@@ -1618,10 +1844,12 @@ class HabitTrackerApp(tk.Tk):
         sel = self.habit_listbox.curselection()
         if not sel: messagebox.showinfo("Select","Select a habit first.",parent=self); return
         name = self.data["bad_habits"][sel[0]]
-        if messagebox.askyesno("Remove",f'Remove "{name}"?',parent=self):
+        label = "YELLO divider" if _is_separator(name) else f'"{name}"'
+        if messagebox.askyesno("Remove",f'Remove {label}?',parent=self):
             self.data["bad_habits"].pop(sel[0])
-            for store in ("bad_habit_weights", "bad_habit_schedule"):
-                self.data[store].pop(name, None)
+            if not _is_separator(name):
+                for store in ("bad_habit_weights", "bad_habit_schedule"):
+                    self.data[store].pop(name, None)
             save_data(self.data); self.refresh_grid()
 
     # ═══════════════════════════════════════════════════════════════════════════
