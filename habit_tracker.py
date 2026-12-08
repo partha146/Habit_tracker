@@ -616,9 +616,10 @@ class HabitTrackerApp(tk.Tk):
 
         G = tk.Frame(self.inner, bg=BG_DARK)
         G.pack(fill="x", padx=4, pady=4)
+        self._grid_frame = G
         G.columnconfigure(0, minsize=220, weight=0)
         for d in range(1, dim + 1):
-            G.columnconfigure(d, minsize=32, weight=1)
+            G.columnconfigure(d, minsize=32, weight=1, uniform="days")
         G.columnconfigure(dim + 1, minsize=58, weight=0)
 
         crow = 0
@@ -858,14 +859,47 @@ class HabitTrackerApp(tk.Tk):
     # Charts
     # ═══════════════════════════════════════════════════════════════════════════
     def _chart_margins(self, dim):
-        """Return (left_frac, right_frac) so x-axis aligns with day columns."""
+        """Return (left_frac, right_frac, total_w) measured directly from the grid day columns."""
+        G = getattr(self, "_grid_frame", None)
+        if G is not None and G.winfo_exists():
+            G.update_idletasks()
+            total_w = G.winfo_width()
+            if total_w > 10:
+                x1, _, w1, _ = G.grid_bbox(1, 0)
+                xd, _, wd, _ = G.grid_bbox(dim, 0)
+                if wd > 0 and xd + wd > x1:
+                    return x1 / total_w, (xd + wd) / total_w, total_w
         SIDEBAR_W = 195
-        total_w   = max(self.winfo_screenwidth() - SIDEBAR_W, 1)
-        name_w    = 220 + 4   # name col + padx
-        total_col = 58  + 4
-        left_f  = name_w  / total_w
-        right_f = 1.0 - total_col / total_w
-        return left_f, right_f
+        total_w   = max(self.winfo_screenwidth() - SIDEBAR_W - 8, 1)
+        name_w    = 220
+        total_col = 58
+        return name_w / total_w, 1.0 - total_col / total_w, total_w
+
+    def _mount_aligned_figure(self, parent, dim, height_in):
+        """Create a matplotlib (fig, ax) sized and horizontally aligned to grid columns 1..dim."""
+        from matplotlib.figure import Figure
+        dpi = 90
+        left_f, right_f, total_w = self._chart_margins(dim)
+        fig = Figure(figsize=(max(6.0, total_w / dpi), height_in), dpi=dpi, facecolor=BG_CARD)
+        ax  = fig.add_subplot(111, facecolor=BG_CARD)
+        fig.subplots_adjust(left=left_f, right=right_f, top=0.92, bottom=0.14)
+        return fig, ax
+
+    def _pack_aligned_canvas(self, parent, fig, dim):
+        """Pack matplotlib canvas and keep x-axis aligned to grid columns across resizes."""
+        from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+        cv = FigureCanvasTkAgg(fig, master=parent)
+        tk_w = cv.get_tk_widget()
+        tk_w.configure(bg=BG_CARD, highlightthickness=0, bd=0)
+        cv.draw()
+        tk_w.pack(fill="x", padx=0, pady=(4, 10))
+        def _sync_align(e):
+            if e.width > 10 and abs(e.width - getattr(tk_w, "_last_w", 0)) > 1:
+                tk_w._last_w = e.width
+                lf, rf, _ = self._chart_margins(dim)
+                fig.subplots_adjust(left=lf, right=rf)
+                cv.draw_idle()
+        tk_w.bind("<Configure>", _sync_align)
 
     def _draw_area_chart(self, parent, day_pct, dim, line_color, title, subtitle, is_bad=False):
         """Filled area chart — green for good habits, red for bad habits."""
@@ -885,18 +919,9 @@ class HabitTrackerApp(tk.Tk):
 
         try:
             import matplotlib; matplotlib.use("TkAgg")
-            from matplotlib.figure import Figure
-            from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
             import numpy as np
 
-            dpi = 90
-            screen_w = self.winfo_screenwidth()
-            fig_w = max(10, (screen_w - 210) / dpi)
-            left_f, right_f = self._chart_margins(dim)
-
-            fig = Figure(figsize=(fig_w, 2.8), dpi=dpi, facecolor=BG_CARD)
-            ax  = fig.add_subplot(111, facecolor=BG_CARD)
-            fig.subplots_adjust(left=left_f, right=right_f, top=0.92, bottom=0.12)
+            fig, ax = self._mount_aligned_figure(parent, dim, 2.8)
 
             ys = day_pct
             x_fine, y_fine = _smooth_curve(np.array(xs, float), np.array(ys, float),
@@ -917,9 +942,7 @@ class HabitTrackerApp(tk.Tk):
             ax.grid(axis="y", color=GRID_LINE, linewidth=0.5, alpha=0.6)
             ax.axhline(100, color=GRID_LINE, linewidth=0.5, linestyle="--", alpha=0.4)
 
-            cv = FigureCanvasTkAgg(fig, master=parent)
-            cv.draw()
-            cv.get_tk_widget().pack(fill="x", padx=0, pady=(4, 10))
+            self._pack_aligned_canvas(parent, fig, dim)
 
         except ImportError:
             self._fallback_area_canvas(parent, day_pct, dim, line_color)
@@ -927,11 +950,12 @@ class HabitTrackerApp(tk.Tk):
     def _fallback_area_canvas(self, parent, day_pct, dim, color):
         H = 160
         cv = tk.Canvas(parent, bg=BG_CARD, height=H, highlightthickness=0)
-        cv.pack(fill="x", padx=6, pady=(4,10))
+        cv.pack(fill="x", padx=0, pady=(4,10))
         cv.update_idletasks()
-        W = cv.winfo_width() or 900
-        PL,PR,PT,PB = 42,12,10,24
-        def px(d): return PL+(d-1)/max(dim-1,1)*(W-PL-PR)
+        lf, rf, tw = self._chart_margins(dim)
+        W = cv.winfo_width() or tw or 900
+        PL, PR, PT, PB = lf * W, (1.0 - rf) * W, 10, 24
+        def px(d): return PL + (d - 0.5) / max(dim, 1) * (W - PL - PR)
         def py(p): return PT+(1-p/100)*(H-PT-PB)
         for p in [0,25,50,75,100]:
             yy=py(p); cv.create_line(PL,yy,W-PR,yy,fill=GRID_LINE,dash=(3,4))
@@ -970,18 +994,9 @@ class HabitTrackerApp(tk.Tk):
 
         try:
             import matplotlib; matplotlib.use("TkAgg")
-            from matplotlib.figure import Figure
-            from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
             import numpy as np
 
-            dpi = 90
-            screen_w = self.winfo_screenwidth()
-            fig_w = max(10, (screen_w - 210) / dpi)
-            left_f, right_f = self._chart_margins(dim)
-
-            fig = Figure(figsize=(fig_w, 2.5), dpi=dpi, facecolor=BG_CARD)
-            ax  = fig.add_subplot(111, facecolor=BG_CARD)
-            fig.subplots_adjust(left=left_f, right=right_f, top=0.92, bottom=0.12)
+            fig, ax = self._mount_aligned_figure(parent, dim, 2.5)
 
             if len(xs) >= 2:
                 x_fine, y_fine = _smooth_curve(np.array(xs, float), np.array(ys, float),
@@ -1004,18 +1019,18 @@ class HabitTrackerApp(tk.Tk):
             for sp in ax.spines.values(): sp.set_color(GRID_LINE)
             ax.grid(True, color=GRID_LINE, linewidth=0.4, alpha=0.5)
 
-            cv = FigureCanvasTkAgg(fig, master=parent)
-            cv.draw()
-            cv.get_tk_widget().pack(fill="x", padx=0, pady=(4,10))
+            self._pack_aligned_canvas(parent, fig, dim)
 
         except ImportError:
             self._fallback_mood_canvas(parent, moods, dim)
 
     def _fallback_mood_canvas(self, parent, moods, dim):
         cv = tk.Canvas(parent, bg=BG_CARD, height=120, highlightthickness=0)
-        cv.pack(fill="x", padx=6, pady=4)
+        cv.pack(fill="x", padx=0, pady=4)
         cv.update_idletasks()
-        W=cv.winfo_width() or 900; H,pl,pr,pt,pb=110,70,20,10,24
+        lf, rf, tw = self._chart_margins(dim)
+        W = cv.winfo_width() or tw or 900
+        H, pl, pr, pt, pb = 110, lf * W, (1.0 - rf) * W, 10, 24
         for i,label in enumerate(["Tired/F**ked","Stressed","Normal","Good","Awesome"]):
             yy=pt+(4-i)/4*(H-pt-pb)
             cv.create_text(pl-4,yy,text=label,anchor="e",fill=TEXT_MUTED,font=FXS)
@@ -1025,7 +1040,8 @@ class HabitTrackerApp(tk.Tk):
             mood=moods.get(str(d))
             if mood in MOOD_LEVELS:
                 idx=MOOD_LEVELS.index(mood)
-                x=pl+(d-1)/max(dim-1,1)*(W-pl-pr); y=pt+(4-MOOD_SCORES[idx])/4*(H-pt-pb)
+                x = pl + (d - 0.5) / max(dim, 1) * (W - pl - pr)
+                y = pt + (4 - MOOD_SCORES[idx]) / 4 * (H - pt - pb)
                 xs.append(x); ys.append(y); cs.append(MOOD_COLORS[idx])
         if len(xs)>=2:
             pts=[]
