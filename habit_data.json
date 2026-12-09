@@ -16,7 +16,9 @@
     "Dinner",
     "Brush",
     "Night Mosturizer",
-    "Sleep at 11PM"
+    "Sleep at 11PM",
+    "Wash Cloths",
+    "Wash Bedings"
   ],
   "records": {
     "2026-11": {
@@ -244,7 +246,7 @@
         "29": false,
         "30": false,
         "31": false,
-        "9": false,
+        "9": true,
         "16": false,
         "28": false,
         "25": false,
@@ -258,14 +260,16 @@
         "4": true,
         "5": true,
         "7": true,
-        "8": true
+        "8": true,
+        "9": true
       },
       "Breakfast": {
         "1": true,
         "3": true,
         "4": true,
         "5": false,
-        "7": false
+        "7": false,
+        "9": true
       },
       "Go Outside": {
         "1": true,
@@ -289,7 +293,8 @@
         "4": false,
         "6": true,
         "7": true,
-        "8": true
+        "8": true,
+        "9": false
       },
       "Lunch": {
         "1": true,
@@ -334,7 +339,8 @@
         "8": true
       },
       "Suncreen": {
-        "8": true
+        "8": true,
+        "9": true
       }
     }
   },
@@ -544,8 +550,9 @@
     }
   },
   "notes": {
-    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n6. spects\n\nHabbit-add yelo lines btwn time in habit tracker, make it efficient with chatgpt, show todays time\n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n",
-    "Random things": "In dating apps, use photos where u are in ur natural hapitats, reading books, doing projects, driving, trekking"
+    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n6. spects\n\nHabbit- make it efficient with chatgpt, \n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n",
+    "Random things": "In dating apps, use photos where u are in ur natural hapitats, reading books, doing projects, driving, trekking",
+    "Tech": "Github\nuse gitdiagram,gitingest"
   },
   "habit_weights": {
     "Go Outside": "imp",
@@ -576,6 +583,22 @@
       "type": "periodic",
       "every": 2,
       "start": 1
+    },
+    "Wash Cloths": {
+      "type": "weekly",
+      "days": [
+        1,
+        4,
+        6
+      ]
+    },
+    "Wash Bedings": {
+      "type": "weekly",
+      "days": [
+        0,
+        2,
+        4
+      ]
     }
   },
   "bad_habit_schedule": {}

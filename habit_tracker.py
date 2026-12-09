@@ -693,6 +693,9 @@ class HabitTrackerApp(tk.Tk):
 
     def _on_global_mousewheel(self, event):
         """Scroll sidebar habit list when hovered over it, otherwise scroll main grid."""
+        # Do not scroll background window when a modal dialog / Toplevel is active or hovered
+        if event.widget.winfo_toplevel() is not self or self.grab_current() not in (None, self):
+            return
         lb = getattr(self, "habit_listbox", None)
         if self.active_tab != "notes" and lb is not None and lb.winfo_exists():
             lx, ly = lb.winfo_rootx(), lb.winfo_rooty()
@@ -1674,7 +1677,11 @@ class HabitTrackerApp(tk.Tk):
         cwin = cv.create_window((0, 0), window=inner, anchor="nw")
         inner.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
         cv.bind("<Configure>", lambda e: cv.itemconfig(cwin, width=e.width))
-        dlg.bind("<MouseWheel>", lambda e: cv.yview_scroll(int(-1 * (e.delta / 120)), "units"))
+        def _scroll_readme(e):
+            if cv.winfo_exists():
+                cv.yview_scroll(int(-1 * (e.delta / 120)), "units")
+            return "break"
+        dlg.bind("<MouseWheel>", _scroll_readme)
 
         tips = [
             ("🟡  Section Dividers (YELLO)", "#FACC15",
