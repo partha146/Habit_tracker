@@ -1,0 +1,685 @@
+{
+  "habits": [
+    "Wake at 9 AM",
+    "Brush(Mrng)",
+    "GYM",
+    "Bath(within 20min)",
+    "YELLO",
+    "Breakfast",
+    "Suncreen",
+    "Anxiety Tablet",
+    "Go Outside",
+    "YELLO",
+    "Lunch",
+    "Library",
+    "YELLO",
+    "Dinner",
+    "Infection tablet",
+    "Brush",
+    "Night Mosturizer",
+    "Sleep at 11PM",
+    "YELLO",
+    "Wash Cloths",
+    "Wash Bedings"
+  ],
+  "records": {
+    "2026-11": {
+      "Plan Next Day": {
+        "3": true,
+        "1": true
+      },
+      "Wake up before 7am": {
+        "1": false,
+        "2": false,
+        "15": false,
+        "18": false,
+        "19": false,
+        "16": false,
+        "17": false
+      },
+      "Exercise / Meditate": {
+        "1": false,
+        "2": false,
+        "15": false,
+        "19": false,
+        "16": false,
+        "17": false
+      },
+      "Check DMs / Email": {
+        "1": false,
+        "3": false,
+        "9": false,
+        "15": false,
+        "4": false,
+        "16": true,
+        "17": false
+      },
+      "Feel Gratitude": {
+        "1": true,
+        "2": true
+      },
+      "Learn New Things": {
+        "1": false,
+        "15": false,
+        "16": false,
+        "17": false
+      },
+      "Sleep before 12am": {
+        "1": true
+      },
+      "Study (2hrs+)": {
+        "2": false,
+        "1": false,
+        "14": false,
+        "15": false,
+        "19": false,
+        "16": false,
+        "17": false
+      },
+      "Read book / Editorial": {
+        "2": false
+      },
+      "No Sugar / Junk food": {
+        "3": false
+      },
+      "Do Work": {
+        "2": false
+      },
+      "Everything Groomed": {
+        "15": false
+      },
+      "ewrwr": {
+        "16": true
+      },
+      "Brush(Mrng)": {
+        "16": true,
+        "15": false,
+        "20": true,
+        "18": true,
+        "17": true,
+        "19": true,
+        "21": false,
+        "22": true,
+        "23": true,
+        "24": true,
+        "26": true,
+        "29": true,
+        "30": true
+      },
+      "Sleep at 11PM": {
+        "16": false,
+        "18": false,
+        "17": false,
+        "19": false,
+        "22": false,
+        "24": true,
+        "25": true,
+        "26": true,
+        "30": true
+      },
+      "Anxiety Tablet": {
+        "16": true,
+        "20": true,
+        "18": true,
+        "17": true,
+        "19": true,
+        "21": true,
+        "22": true,
+        "23": true
+      },
+      "Bath(within 20min)": {
+        "16": true,
+        "20": true,
+        "18": false,
+        "17": true,
+        "19": true,
+        "22": false,
+        "23": true,
+        "24": false,
+        "29": true
+      },
+      "Infection tablet": {
+        "16": true,
+        "20": false,
+        "18": true,
+        "17": true,
+        "19": true,
+        "21": true,
+        "22": true,
+        "23": true,
+        "24": true,
+        "26": true,
+        "25": true
+      },
+      "Breakfast": {
+        "20": false,
+        "18": false,
+        "16": false,
+        "17": false,
+        "11": false,
+        "19": false,
+        "21": true,
+        "22": false,
+        "24": true
+      },
+      "Go Outside": {
+        "18": true,
+        "19": true,
+        "20": true,
+        "21": true,
+        "22": false,
+        "24": true
+      },
+      "Check poty seat": {
+        "18": true,
+        "17": true,
+        "19": true,
+        "20": false,
+        "21": false
+      },
+      "hh": {
+        "19": true,
+        "17": true,
+        "21": true,
+        "23": false
+      },
+      "hg": {
+        "21": false
+      },
+      "Wake at 9 AM": {
+        "1": false
+      },
+      "Library": {
+        "16": false,
+        "17": true,
+        "18": true,
+        "19": true,
+        "20": true,
+        "21": true,
+        "24": true
+      },
+      "Brush": {
+        "17": true,
+        "15": false,
+        "16": true,
+        "18": true,
+        "19": true,
+        "20": true,
+        "21": true,
+        "22": true,
+        "23": true,
+        "24": true,
+        "25": true,
+        "26": true,
+        "29": true,
+        "30": true,
+        "14": false,
+        "13": false,
+        "12": false,
+        "10": false,
+        "9": false,
+        "11": false,
+        "8": false,
+        "7": false
+      }
+    },
+    "2026-12": {
+      "Wake at 9 AM": {
+        "1": true,
+        "2": true,
+        "3": true,
+        "4": true,
+        "5": true,
+        "6": true,
+        "7": false,
+        "8": true,
+        "10": true,
+        "11": false,
+        "12": true,
+        "13": false,
+        "14": false,
+        "15": false,
+        "18": false,
+        "19": false,
+        "21": false,
+        "24": false,
+        "26": false,
+        "27": false,
+        "29": false,
+        "30": false,
+        "31": false,
+        "9": true,
+        "16": false,
+        "28": false,
+        "25": false,
+        "17": false,
+        "20": false,
+        "22": false
+      },
+      "Brush(Mrng)": {
+        "1": true,
+        "2": true,
+        "4": true,
+        "5": true,
+        "7": true,
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true,
+        "12": false
+      },
+      "Breakfast": {
+        "1": true,
+        "3": true,
+        "4": true,
+        "5": false,
+        "7": false,
+        "9": true,
+        "12": false
+      },
+      "Go Outside": {
+        "1": true,
+        "2": true,
+        "3": true,
+        "4": true,
+        "5": true,
+        "7": true,
+        "8": true,
+        "10": true,
+        "11": true,
+        "12": true
+      },
+      "Solve LMS/Leetcode": {
+        "1": false
+      },
+      "Sleep at 11PM": {
+        "1": false,
+        "5": false,
+        "8": true,
+        "11": true,
+        "9": false,
+        "12": false
+      },
+      "Bath(within 20min)": {
+        "2": true,
+        "4": false,
+        "6": true,
+        "7": true,
+        "8": true,
+        "9": false,
+        "10": true,
+        "11": false
+      },
+      "Lunch": {
+        "1": true,
+        "2": true,
+        "3": true,
+        "4": true,
+        "5": true,
+        "6": true,
+        "7": true,
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true,
+        "12": true
+      },
+      "Infection tablet": {
+        "1": true,
+        "2": true,
+        "3": true,
+        "5": true,
+        "6": true,
+        "7": true,
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true,
+        "12": false
+      },
+      "Dinner": {
+        "1": true,
+        "4": true,
+        "5": true,
+        "6": true,
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true
+      },
+      "Library": {
+        "1": false,
+        "2": true
+      },
+      "Night Mosturizer": {
+        "8": true,
+        "7": true,
+        "9": true,
+        "10": true,
+        "11": true,
+        "12": true
+      },
+      "Brush": {
+        "1": false,
+        "4": true,
+        "5": false,
+        "6": true,
+        "7": true,
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true,
+        "12": true
+      },
+      "Suncreen": {
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true,
+        "12": true
+      },
+      "Wash Cloths": {
+        "11": true
+      },
+      "Wash Bedings": {
+        "11": true,
+        "9": false
+      },
+      "Anxiety Tablet": {
+        "12": true
+      }
+    }
+  },
+  "goal": "Being Productive",
+  "moods": {
+    "2026-11": {
+      "16": "Stressed 😤",
+      "17": "Normal 😐",
+      "18": "Normal 😐",
+      "19": "Normal 😐",
+      "21": "Stressed 😤",
+      "20": "Normal 😐",
+      "22": "Stressed 😤",
+      "23": "Stressed 😤",
+      "24": "Stressed 😤",
+      "25": "Stressed 😤",
+      "26": "Stressed 😤",
+      "27": "Stressed 😤",
+      "28": "Stressed 😤",
+      "29": "Stressed 😤",
+      "30": "Stressed 😤"
+    },
+    "2026-12": {
+      "4": "Normal 😐",
+      "3": "Normal 😐",
+      "2": "Good 😊",
+      "1": "Normal 😐",
+      "5": "Good 😊",
+      "6": "Normal 😐",
+      "8": "Good 😊",
+      "7": "Normal 😐",
+      "10": "Normal 😐",
+      "9": "Normal 😐",
+      "11": "Normal 😐",
+      "12": "Good 😊"
+    }
+  },
+  "bad_habits": [
+    "Did'nt go to clg",
+    "Slept Late (12am+)",
+    "PUBG",
+    "Goon",
+    "Insta 2+ hrs",
+    "Ate From Zomato"
+  ],
+  "bad_records": {
+    "2026-11": {
+      "Social Media > 2hrs": {
+        "16": false,
+        "17": false
+      },
+      "Junk Food": {
+        "17": false,
+        "16": false
+      },
+      "Skipped Workout": {
+        "17": false,
+        "16": false
+      },
+      "Slept Late (12am+)": {
+        "16": true,
+        "15": true,
+        "17": true,
+        "18": true,
+        "19": true,
+        "20": true,
+        "21": true,
+        "23": true,
+        "22": true,
+        "24": true,
+        "25": false,
+        "27": true,
+        "28": true,
+        "29": true,
+        "30": true,
+        "26": false
+      },
+      "Goon": {
+        "15": true,
+        "16": true,
+        "17": true,
+        "18": true,
+        "19": true,
+        "20": true,
+        "21": true,
+        "22": true,
+        "23": true,
+        "24": true,
+        "25": true,
+        "27": true,
+        "28": true,
+        "29": true,
+        "30": true
+      },
+      "PUBG": {
+        "15": true,
+        "12": false,
+        "17": false,
+        "21": true,
+        "23": true,
+        "22": true,
+        "24": true,
+        "25": true,
+        "26": true,
+        "27": true,
+        "29": true,
+        "30": true,
+        "28": true
+      },
+      "Did'nt go to clg": {
+        "16": true,
+        "17": true,
+        "18": false,
+        "15": true,
+        "23": true,
+        "24": true,
+        "25": true,
+        "26": true,
+        "27": true,
+        "29": true,
+        "30": true,
+        "28": true
+      },
+      "Insta 2+ hrs": {
+        "16": true,
+        "15": true,
+        "17": true,
+        "18": true,
+        "19": true,
+        "20": true,
+        "21": true,
+        "23": true,
+        "22": true,
+        "24": true,
+        "25": true,
+        "26": false,
+        "27": true,
+        "28": true,
+        "29": true,
+        "30": true,
+        "14": false,
+        "13": false,
+        "12": false,
+        "10": false
+      },
+      "Ate From Zomato": {
+        "27": true,
+        "25": true,
+        "22": true,
+        "15": true
+      }
+    },
+    "2026-12": {
+      "Did'nt go to clg": {
+        "1": true,
+        "2": false,
+        "5": false,
+        "6": false,
+        "8": false,
+        "11": false,
+        "13": false,
+        "15": false,
+        "17": false,
+        "21": false,
+        "22": false,
+        "24": false,
+        "26": false,
+        "27": false,
+        "29": false,
+        "28": false,
+        "30": false,
+        "31": false,
+        "10": false,
+        "3": true,
+        "7": false,
+        "9": false,
+        "16": false,
+        "19": false,
+        "23": false,
+        "25": false,
+        "18": false,
+        "12": false,
+        "14": false,
+        "20": false,
+        "4": true
+      },
+      "PUBG": {
+        "1": true,
+        "3": true,
+        "11": false
+      },
+      "Goon": {
+        "1": false,
+        "2": true,
+        "3": true,
+        "6": true,
+        "5": true,
+        "4": true,
+        "8": true,
+        "9": true,
+        "11": false
+      },
+      "Insta 2+ hrs": {
+        "1": false,
+        "4": true,
+        "5": true,
+        "6": true,
+        "7": true,
+        "8": true,
+        "10": true,
+        "9": true,
+        "11": true,
+        "12": true
+      },
+      "Slept Late (12am+)": {
+        "1": true,
+        "4": true,
+        "2": false,
+        "3": true,
+        "5": true,
+        "6": true,
+        "7": true,
+        "8": true,
+        "10": true,
+        "9": true
+      },
+      "Ate From Zomato": {
+        "10": true,
+        "9": true,
+        "6": true,
+        "3": true,
+        "12": false
+      }
+    }
+  },
+  "notes": {
+    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n6. spects\n\nHabbit- make it efficient with chatgpt,  notes for each day, add once in sometime, like online food, make phone app with online sync too\n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n\n\n",
+    "Random things": "In dating apps, use photos where u are in ur natural habitats, reading books, doing projects, driving, trekking",
+    "Tech": "Github\nuse gitdiagram,gitingest"
+  },
+  "habit_weights": {
+    "Go Outside": "imp",
+    "Brush(Mrng)": "norm",
+    "Anxiety Tablet": "norm",
+    "Breakfast": "imp",
+    "Infection tablet": "norm",
+    "Sleep at 11PM": "imp",
+    "hh": "norm",
+    "hg": "norm",
+    "Wake at 9 AM": "imp",
+    "Lunch": "imp",
+    "Dinner": "imp",
+    "Library": "imp",
+    "GYM": "imp"
+  },
+  "bad_habit_weights": {
+    "Goon": "norm",
+    "PUBG": "norm",
+    "Did'nt go to clg": "imp",
+    "Ate From Zomato": "imp"
+  },
+  "habit_schedule": {
+    "hh": {
+      "type": "periodic",
+      "every": 2,
+      "start": 1
+    },
+    "hg": {
+      "type": "periodic",
+      "every": 2,
+      "start": 1
+    },
+    "Wash Cloths": {
+      "type": "weekly",
+      "days": [
+        1,
+        4,
+        6
+      ]
+    },
+    "Wash Bedings": {
+      "type": "weekly",
+      "days": [
+        0,
+        2,
+        4
+      ]
+    }
+  },
+  "bad_habit_schedule": {},
+  "day_notes": {
+    "2026-12": {
+      "3": "adv"
+    }
+  }
+}

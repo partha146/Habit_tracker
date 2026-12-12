@@ -413,7 +413,8 @@
       "7": "Normal 😐",
       "10": "Normal 😐",
       "9": "Normal 😐",
-      "11": "Normal 😐"
+      "11": "Normal 😐",
+      "12": "Normal 😐"
     }
   },
   "bad_habits": [
@@ -523,6 +524,12 @@
         "13": false,
         "12": false,
         "10": false
+      },
+      "Ate From Zomato": {
+        "27": true,
+        "25": true,
+        "22": true,
+        "15": true
       }
     },
     "2026-12": {
@@ -584,7 +591,8 @@
         "8": true,
         "10": true,
         "9": true,
-        "11": true
+        "11": true,
+        "12": true
       },
       "Slept Late (12am+)": {
         "1": true,
@@ -596,16 +604,19 @@
         "7": true,
         "8": true,
         "10": true,
-        "9": true
+        "9": true,
+        "11": true
       },
       "Ate From Zomato": {
         "10": true,
-        "9": true
+        "9": true,
+        "6": true,
+        "3": true
       }
     }
   },
   "notes": {
-    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n6. spects\n\nHabbit- make it efficient with chatgpt,  notes for each day, add once in sometime, like online food, add backward funtion(like when we do to previous page in chrome), make phone app with online sync too\n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n\n\nobjjective\napplication \npython code\ninput \noutput\nnamita sg\n",
+    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n6. spects\n\nHabbit- make it efficient with chatgpt,  notes for each day, add once in sometime, make phone app with online sync too\n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n\n\n\n",
     "Random things": "In dating apps, use photos where u are in ur natural habitats, reading books, doing projects, driving, trekking",
     "Tech": "Github\nuse gitdiagram,gitingest"
   },
