@@ -280,6 +280,7 @@ class HabitTrackerApp(tk.Tk):
         self._drag_win_y = 0
         self._quote_splash = None
         self._main_ui_inited = False
+        self._xbtn_held = {0x05: False, 0x06: False}
 
         quotes = load_quotes()
         if quotes:
@@ -298,6 +299,9 @@ class HabitTrackerApp(tk.Tk):
             return
         self._main_ui_inited = True
         self._build_chrome()
+        self.bind_all("<Alt-Left>",  self._nav_back)
+        self.bind_all("<Alt-Right>", self._nav_forward)
+        self._poll_mouse_xbuttons()
         self.after(30, self.refresh_grid)
         self.after(80, self._fix_taskbar)
 
@@ -509,6 +513,9 @@ class HabitTrackerApp(tk.Tk):
     def _switch_tab(self, tab_id):
         if self.active_tab == tab_id:
             return
+        if self.active_tab == "notes" and hasattr(self, "_note_editor") and self._note_editor.winfo_exists():
+            try: self._autosave_note()
+            except Exception: pass
         self.active_tab = tab_id
         self._update_tab_styles()
         # Rebuild sidebar for new tab
@@ -520,6 +527,57 @@ class HabitTrackerApp(tk.Tk):
         else:
             self._build_sidebar(self.sidebar)
             self.refresh_grid()
+
+    def _can_navigate_pages(self) -> bool:
+        if self._quote_splash and self._quote_splash.winfo_exists():
+            return False
+        if self.grab_current() not in (None, self):
+            return False
+        return True
+
+    def _step_tab(self, delta: int):
+        """Circularly step through good -> bad -> notes -> good."""
+        if not self._can_navigate_pages():
+            return
+        order = ("good", "bad", "notes")
+        idx = order.index(self.active_tab) if self.active_tab in order else 0
+        self._switch_tab(order[(idx + delta) % len(order)])
+
+    def _nav_back(self, event=None):
+        """Move backward circularly across tabs (Alt+Left / Mouse Back)."""
+        self._step_tab(-1)
+        return "break"
+
+    def _nav_forward(self, event=None):
+        """Move forward circularly across tabs (Alt+Right / Mouse Forward)."""
+        self._step_tab(1)
+        return "break"
+
+    def _poll_mouse_xbuttons(self):
+        """Poll Windows VK_XBUTTON1 / VK_XBUTTON2 (gaming mouse Back/Forward) cleanly on UI loop."""
+        if sys.platform != "win32":
+            return
+        try:
+            import ctypes, ctypes.wintypes as wt
+            user32 = ctypes.windll.user32
+            fg = user32.GetForegroundWindow()
+            fg_pid = wt.DWORD(0)
+            if fg:
+                user32.GetWindowThreadProcessId(fg, ctypes.byref(fg_pid))
+            active = (fg_pid.value == os.getpid())
+            for vk, fn in ((0x05, self._nav_back), (0x06, self._nav_forward)):
+                st = user32.GetAsyncKeyState(vk)
+                is_down = bool(st & 0x8000)
+                tapped  = bool(st & 0x0001)
+                if active and not self._xbtn_held[vk] and (is_down or tapped):
+                    self._xbtn_held[vk] = True
+                    fn()
+                elif not is_down:
+                    self._xbtn_held[vk] = False
+        except Exception:
+            pass
+        if self.winfo_exists():
+            self.after(25, self._poll_mouse_xbuttons)
 
     def _update_tab_styles(self):
         note_color = "#F59E0B"  # amber for notes tab
@@ -800,7 +858,7 @@ class HabitTrackerApp(tk.Tk):
             dt = datetime.date(y, m, d)
             is_today = (d == today_d); is_we = dt.weekday() >= 5
             bg = ACCENT if is_today else day_bg(BG_HEADER, d)
-            fg = "white" if is_today else (ACCENT2 if is_we else TEXT_MUTED)
+            fg = "white" if is_today else (NON_DO_FG if is_we else TEXT_MUTED)
             tk.Label(G, text=str(d),
                      font=("Segoe UI", 9, "bold") if is_today else FS,
                      bg=bg, fg=fg, anchor="center").grid(
@@ -814,7 +872,7 @@ class HabitTrackerApp(tk.Tk):
         tk.Label(G, text="", bg=BG_HEADER).grid(row=crow, column=0, sticky="ew")
         for d in range(1, dim+1):
             dt = datetime.date(y, m, d)
-            fg = ACCENT2 if dt.weekday()>=5 else TEXT_MUTED
+            fg = NON_DO_FG if dt.weekday()>=5 else TEXT_MUTED
             tk.Label(G, text=dt.strftime("%a")[0], font=FXS,
                      bg=day_bg(BG_HEADER, d), fg=fg, anchor="center").grid(
                 row=crow, column=d, sticky="ew", padx=1, pady=(0,3))
@@ -1682,7 +1740,7 @@ class HabitTrackerApp(tk.Tk):
                 cv.yview_scroll(int(-1 * (e.delta / 120)), "units")
             return "break"
         dlg.bind("<MouseWheel>", _scroll_readme)
-
+ 
         tips = [
             ("🟡  Section Dividers (YELLO)", "#FACC15",
              "To group tasks (e.g. Morning / Afternoon / Night), click '+ Add' and type YELLO. "

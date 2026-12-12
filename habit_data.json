@@ -2,6 +2,7 @@
   "habits": [
     "Wake at 9 AM",
     "Brush(Mrng)",
+    "GYM",
     "Bath(within 20min)",
     "YELLO",
     "Breakfast",
@@ -10,13 +11,14 @@
     "Go Outside",
     "YELLO",
     "Lunch",
-    "Infection tablet",
     "Library",
     "YELLO",
     "Dinner",
+    "Infection tablet",
     "Brush",
     "Night Mosturizer",
     "Sleep at 11PM",
+    "YELLO",
     "Wash Cloths",
     "Wash Bedings"
   ],
@@ -231,9 +233,9 @@
         "6": true,
         "7": false,
         "8": true,
-        "10": false,
+        "10": true,
         "11": false,
-        "12": false,
+        "12": true,
         "13": false,
         "14": false,
         "15": false,
@@ -261,7 +263,9 @@
         "5": true,
         "7": true,
         "8": true,
-        "9": true
+        "9": true,
+        "10": true,
+        "11": true
       },
       "Breakfast": {
         "1": true,
@@ -269,7 +273,8 @@
         "4": true,
         "5": false,
         "7": false,
-        "9": true
+        "9": true,
+        "12": false
       },
       "Go Outside": {
         "1": true,
@@ -278,7 +283,10 @@
         "4": true,
         "5": true,
         "7": true,
-        "8": true
+        "8": true,
+        "10": true,
+        "11": true,
+        "12": true
       },
       "Solve LMS/Leetcode": {
         "1": false
@@ -286,7 +294,8 @@
       "Sleep at 11PM": {
         "1": false,
         "5": false,
-        "8": true
+        "8": true,
+        "11": true
       },
       "Bath(within 20min)": {
         "2": true,
@@ -294,7 +303,9 @@
         "6": true,
         "7": true,
         "8": true,
-        "9": false
+        "9": false,
+        "10": true,
+        "11": false
       },
       "Lunch": {
         "1": true,
@@ -304,7 +315,11 @@
         "5": true,
         "6": true,
         "7": true,
-        "8": true
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true,
+        "12": true
       },
       "Infection tablet": {
         "1": true,
@@ -313,14 +328,20 @@
         "5": true,
         "6": true,
         "7": true,
-        "8": true
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true
       },
       "Dinner": {
         "1": true,
         "4": true,
         "5": true,
         "6": true,
-        "8": true
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true
       },
       "Library": {
         "1": false,
@@ -328,7 +349,10 @@
       },
       "Night Mosturizer": {
         "8": true,
-        "7": true
+        "7": true,
+        "9": true,
+        "10": true,
+        "11": true
       },
       "Brush": {
         "1": false,
@@ -336,11 +360,26 @@
         "5": false,
         "6": true,
         "7": true,
-        "8": true
+        "8": true,
+        "9": true,
+        "10": true,
+        "11": true
       },
       "Suncreen": {
         "8": true,
-        "9": true
+        "9": true,
+        "10": true,
+        "11": true,
+        "12": true
+      },
+      "Wash Cloths": {
+        "11": true
+      },
+      "Wash Bedings": {
+        "11": true
+      },
+      "Anxiety Tablet": {
+        "12": true
       }
     }
   },
@@ -371,7 +410,10 @@
       "5": "Good 😊",
       "6": "Normal 😐",
       "8": "Good 😊",
-      "7": "Normal 😐"
+      "7": "Normal 😐",
+      "10": "Normal 😐",
+      "9": "Normal 😐",
+      "11": "Normal 😐"
     }
   },
   "bad_habits": [
@@ -379,7 +421,8 @@
     "Slept Late (12am+)",
     "PUBG",
     "Goon",
-    "Insta 2+ hrs"
+    "Insta 2+ hrs",
+    "Ate From Zomato"
   ],
   "bad_records": {
     "2026-11": {
@@ -518,7 +561,8 @@
       },
       "PUBG": {
         "1": true,
-        "3": true
+        "3": true,
+        "11": false
       },
       "Goon": {
         "1": false,
@@ -527,7 +571,9 @@
         "6": true,
         "5": true,
         "4": true,
-        "8": true
+        "8": true,
+        "9": true,
+        "11": false
       },
       "Insta 2+ hrs": {
         "1": false,
@@ -535,7 +581,10 @@
         "5": true,
         "6": true,
         "7": true,
-        "8": true
+        "8": true,
+        "10": true,
+        "9": true,
+        "11": true
       },
       "Slept Late (12am+)": {
         "1": true,
@@ -545,13 +594,19 @@
         "5": true,
         "6": true,
         "7": true,
-        "8": false
+        "8": true,
+        "10": true,
+        "9": true
+      },
+      "Ate From Zomato": {
+        "10": true,
+        "9": true
       }
     }
   },
   "notes": {
-    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n6. spects\n\nHabbit- make it efficient with chatgpt, \n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n",
-    "Random things": "In dating apps, use photos where u are in ur natural hapitats, reading books, doing projects, driving, trekking",
+    "To Do": "1.Insta limit Started on 17/11/26 completly stopped within 20 days ie 7/12/26 (or just 10 min a day)\n2.Dentist\n3. Anxiety/adhd(see notepad in desktop)\n5. complete all types of clg work\n6. spects\n\nHabbit- make it efficient with chatgpt,  notes for each day, add once in sometime, like online food, add backward funtion(like when we do to previous page in chrome), make phone app with online sync too\n\n\n\n\ntherapy\nadhd\nthe i dgaf attitude after taking ssri\n\n\nobjjective\napplication \npython code\ninput \noutput\nnamita sg\n",
+    "Random things": "In dating apps, use photos where u are in ur natural habitats, reading books, doing projects, driving, trekking",
     "Tech": "Github\nuse gitdiagram,gitingest"
   },
   "habit_weights": {
@@ -566,12 +621,14 @@
     "Wake at 9 AM": "imp",
     "Lunch": "imp",
     "Dinner": "imp",
-    "Library": "imp"
+    "Library": "imp",
+    "GYM": "imp"
   },
   "bad_habit_weights": {
     "Goon": "norm",
     "PUBG": "norm",
-    "Did'nt go to clg": "imp"
+    "Did'nt go to clg": "imp",
+    "Ate From Zomato": "imp"
   },
   "habit_schedule": {
     "hh": {
@@ -601,5 +658,10 @@
       ]
     }
   },
-  "bad_habit_schedule": {}
+  "bad_habit_schedule": {},
+  "day_notes": {
+    "2026-12": {
+      "3": "adv"
+    }
+  }
 }
